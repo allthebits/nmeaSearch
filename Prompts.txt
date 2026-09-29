@@ -1,0 +1,134 @@
+Update the search results area for the nmeaSearch and the Nominatim Search Tab to enable displaying this data, which will have the values populated by a JavaScript search function:
+place_id
+osm_type
+osm_id
+lat
+lon
+class
+type
+place_rank
+importance
+addresstype
+name
+display_name
+address
+    house_number
+    road
+    hamlet
+    county
+    state
+    ISO3166-2-lvl4
+    postcode
+    country
+    country_code
+extratags - textarea to render all of the properties of the JSON Object
+boundingbox - textarea to render all of the properties of the JSON Object
+
+instead of displaying "No search results to display" I want to display the nominatim-result-template and its empty values
+
+===
+
+The empty nominatim-result-template is not rendered in search-results-container
+
+===
+
+Update Extratags and Bounding Box to be side by Side But with the label above the textarea
+
+===
+
+Class bg-success for the badge Success is Green, what to use for failure?
+
+===
+
+In nominatim.js - using the value of nominatim-protocol, nominatim-hostname we will contruct a URL:
+http://192.168.0.115:8080 adding both these values together and appending: /reverse
+
+ABORTED
+
+== 
+
+Create the logic for nominatim-search-form in the proper JS file based on this projects structure: 
+
+If search-latlon has text in it, disable search-lat, search-lon, search-gps-string, search-gps-coord1, search-gps-coord2
+If search-lat OR search-lon have text in them, disable search-latlon, search-gps-string, search-gps-coord1, search-gps-coord2
+If search-gps-string has text in it, disable search-latlon, search-lat, search-lon, search-gps-coord1, search-gps-coord2
+If search-gps-coord1 OR search-gps-coord2 has text in it, disable search-latlon, search-lat, search-lon, search-gps-string
+If no text are in any of the fields, enable search-latlon, search-lat, search-lon, search-gps-string, search-gps-coord1, search-gps-coord2
+
+== 
+
+Create the logic for the following input fields in nominatim-search-form and store it into the proper JS file based on this projects structure: 
+As text is typed into input fields search-lat OR search-lon, the String value lat=${search-lat}&lon=${search-lon} is calulcated and populated into search-latlon
+
+== 
+
+Update the input field disabling for nominatim-search-form for the input search-latlon, search-lat, search-lon, search-gps-string, search-gps-coord1, search-gps-coord2. 
+Only disable the fields based on the existing rules if Text is input from the keyboard into the fields.
+Do not disable fields if text is put into the field by a JavaScript function.
+
+THIS DID NOT WORK
+
+== 
+
+In this JavaScript:, in the structure: const updateDependencies = () => {...
+
+Only disable the other text inputs if text was entered into the primary one by keyboard
+Do not disable any input fields if text is set into the field by a JavaScript function.
+
+I have included the JS and the HTML 
+
+--
+Update the logic so that
+
+If search-latlon is being typed into, disable search-lat, search-lon, search-gps-string, search-gps-coord1, search-gps-coord2
+If search-lat OR search-lon is being typed into, disable search-latlon, search-gps-string, search-gps-coord1, search-gps-coord2
+If search-gps-string is being typed into, disable search-latlon, search-lat, search-lon, search-gps-coord1, search-gps-coord2
+If search-gps-coord1 OR search-gps-coord2 is being typed into, disable search-latlon, search-lat, search-lon, search-gps-string
+--
+Add the logic for the following input fields in nominatim-search-form
+As text is typed into input fields search-lat OR search-lon, the String value lat=${search-lat}&lon=${search-lon} is calulcated and populated into search-latlon
+--
+Update that logic so if search-lat, search-lon are the currently enabled fields, and I remove text from both of those fields, search-latlon has all of its text removed as well
+
+--
+--
+Update the logic so that when there is no String 2 Match search-gps-coord2 is populated with empty String, and do the same for search-gps-coord1
+--
+Add 2 new functions to Convert NMEA Coordinates North or South to Latitude, and East or West to Longitude
+--
+refactor this into using function parseGpsString :  // --- NEW: GPS STRING PARSING LOGIC --- ......
+--
+Update the logic for search-gps-coord1, when it has a proper GPS Coordinate for example: 4257.8828,N, get the value invoke convertNmeaLat with the value, and put the value in search-lat. This logic can be invoked wether it is provided by keyboard, or set by a JS Function
+
+Update the logic for search-gps-coord2, when it has a proper GPS Coordinate for example: 7051.6060,W, get the value invoke convertNmeaLon with the value, and put the value in search-lon. This logic can be invoked wether it is provided by keyboard, or set by a JS Function
+--
+Update the logic for the search-lat OR search-lon, whether text is typed into or set by JS Function, the String value lat=${search-lat}&lon=${search-lon} will be calculated and set into search-latlon
+
+== 
+== 
+Update the logic so when search-gps-string is typed into a String similar to this: 4257.8828,N,7051.6060,W
+will be parsed into 2 Strings: 1) 4257.8828,N  and 2) 7051.6060,W
+and String 1 will be put into search-gps-coord1  and string 2 will be put into search-gps-coord2
+
+
+Update the logic so when search-gps-coord1 and search-gps-coord2 are update either electronically or by keyboard:
+the value of search-gps-coord1 is using in function call to convertNmeaLat, and the result is set to search-lat
+the value of search-gps-coord2 is using in function call to convertNmeaLon, and the result is set to search-lon
+
+
+
+Update the input field search-latlon to have validation check on its value, it must conform to: lat=(+-)?x{1,}.x{1,}&lon=(+-)?x{1,}.{1,} and when it does not, set the placeholder text to ERROR: format is lat=x.yyy&lon=x.yy
+
+
+add logic when search-lat and or search-lon are updated either by keyboard or by javascript function, it gets the values from search-lat and search-lon and constructs the String lat=${search-lat}&lon=${search-lon} - and when a value is missing, use 0.0 as the default value - then take the constructed String and set the value of search-latlon
+
+
+
+Update 
+
+NOT FINISHED
+
+In nominatim.js - we will use the following login to populate 2 new values on 'const config'
+If search-latlon has a value, use this
+
+?lat=40.581742&lon=-74.242663&format=json&extratags=1

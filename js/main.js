@@ -1,0 +1,27 @@
+/* js/main.js */
+
+import { initNominatim } from './modules/nominatim.js';
+import { initGpsSearch } from './modules/gps.js';
+import { initTab3 } from './modules/tab3.js';
+import { logger } from './utils/logger.js';
+
+/**
+ * The main entry point for the NMEA Search Application.
+ * Orchestrates the initialization of all feature modules.
+ */
+document.addEventListener('DOMContentLoaded', () => {
+  logger.info('Application initialization sequence started...');
+
+  try {
+    // Initialize Feature Modules
+    initNominatim();
+    initGpsSearch();
+    initTab3();
+
+    logger.info('All modules initialized successfully.');
+  } catch (error) {
+    logger.error('Critical failure during application initialization', error);
+    document.getElementById('stat-status').innerHTML = 
+      '<span class="text-secondary">Status:</span> <span class="badge bg-danger">Error</span>';
+  }
+});
