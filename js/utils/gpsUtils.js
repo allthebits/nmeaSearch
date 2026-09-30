@@ -50,6 +50,43 @@ export function convertNmeaLon(nmeaLonStr) {
   return decimal;
 }
 
+/**
+ * Parse a combined GPS string like:
+ *   "https://www.google.com/maps/@27.8109477,-82.648792,15.25z?entry=ttu&g_ep=EgoyMDI2MDkyNy4xIKXMDSoASAFQAw%3D%3D"
+ * into lat and lon strings.
+ */
+export function parseGoogleMapsString(url) {
+  if (typeof url !== "string") {
+    throw new Error("URL must be a string");
+  }
+
+  const prefix = "https://www.google.com/maps/@";
+
+  if (!url.startsWith(prefix)) {
+    throw new Error("URL must start with https://www.google.com/maps/@");
+  }
+  const atIndex = url.indexOf("@");
+
+  // Extract substring after '@'
+  const coordPart = url.substring(atIndex + 1);
+
+  // Coordinates are before the next comma group: lat,lon,zoom
+  const parts = coordPart.split(",");
+
+  if (parts.length < 2) {
+    throw new Error("Google Maps URL does not contain valid lat/lon values");
+  }
+
+  const lat = parseFloat(parts[0]);
+  const lon = parseFloat(parts[1]);
+
+  if (isNaN(lat) || isNaN(lon)) {
+    throw new Error("Latitude or longitude could not be parsed");
+  }
+
+  return { lat, lon };
+}
+
 
 /**
  * Parse a combined GPS string like:

@@ -3,7 +3,7 @@
 import { logger } from '../utils/logger.js';
 import { domUtils } from '../utils/domUtils.js';
 import { apiService } from '../services/apiService.js';
-import { parseGpsString, convertNmeaLat, convertNmeaLon } from '../utils/gpsUtils.js';
+import { parseGpsString, convertNmeaLat, convertNmeaLon, parseGoogleMapsString } from '../utils/gpsUtils.js';
 
 //*************************************************************************************************** */
 
@@ -17,62 +17,30 @@ export function initNominatim() {
   }
 
   const gpsStringInput = document.getElementById('search-gps-string');
-  const gpsCoord1Input = document.getElementById('search-gps-coord1');
-  const gpsCoord2Input = document.getElementById('search-gps-coord2');
   const latlonInput = document.getElementById('search-latlon');
-  const latInput = document.getElementById('search-lat');
-  const lonInput = document.getElementById('search-lon');
-
-  // --- Helper: Convert coord1/coord2 → lat/lon ---
-  function updateLatLonFromGpsCoords() {
-    const raw1 = gpsCoord1Input.value.trim();
-    const raw2 = gpsCoord2Input.value.trim();
-
-    if (raw1.includes(',')) {
-      const lat = convertNmeaLat(raw1);
-      latInput.value = lat !== null ? lat : '';
-    } else {
-      latInput.value = '';
-    }
-
-    if (raw2.includes(',')) {
-      const lon = convertNmeaLon(raw2);
-      lonInput.value = lon !== null ? lon : '';
-    } else {
-      lonInput.value = '';
-    }
-
-    updateLatLonString();   // <-- ensure latlon updates too
-  }
-
-    // --- NEW: lat/lon → latlon auto-update ---
-  function updateLatLonString() {
-    const latVal = latInput.value.trim();
-    const lonVal = lonInput.value.trim();
-
-    const latFinal = latVal !== '' ? latVal : '0.0';
-    const lonFinal = lonVal !== '' ? lonVal : '0.0';
-
-    latlonInput.value = `lat=${latFinal}&lon=${lonFinal}`;
-  }
-
-  // --- GPS COORD1 → LAT (keyboard or JS) ---
-  gpsCoord1Input.addEventListener('input', updateLatLonFromGpsCoords);
-
-  // --- GPS COORD2 → LON (keyboard or JS) ---
-  gpsCoord2Input.addEventListener('input', updateLatLonFromGpsCoords);
+  const googleSearchInput = document.getElementById('search-google');
 
   // --- GPS STRING PARSING ---
   gpsStringInput.addEventListener('input', () => {
     const raw = gpsStringInput.value.trim();
-
     const { coord1, coord2 } = parseGpsString(raw);
 
-    gpsCoord1Input.value = coord1;
-    gpsCoord2Input.value = coord2;
+    let latVal = '';
+    let lonVal = '';
 
-    // Convert immediately (works for JS updates too)
-    updateLatLonFromGpsCoords();
+    if (coord1 && coord1.includes(',')) {
+      const lat = convertNmeaLat(coord1);
+      if (lat !== null) latVal = lat;
+    }
+
+    if (coord2 && coord2.includes(',')) {
+      const lon = convertNmeaLon(coord2);
+      if (lon !== null) lonVal = lon;
+    }
+
+    const latFinal = latVal !== '' ? latVal : '0.0';
+    const lonFinal = lonVal !== '' ? lonVal : '0.0';
+    latlonInput.value = `lat=${latFinal}&lon=${lonFinal}`;
   });
 
   // Regex: lat=(+-)?digits.digits & lon=(+-)?digits.digits
@@ -94,9 +62,17 @@ export function initNominatim() {
     }
   });
 
-    // --- NEW: lat/lon → latlon (keyboard or JS) ---
-  latInput.addEventListener('input', updateLatLonString);
-  lonInput.addEventListener('input', updateLatLonString);
+    googleSearchInput.addEventListener('paste', (event) => {
+      const pastedText = event.clipboardData.getData('text').trim();
+      if (pastedText) {
+        try {
+          const { lat, lon } = parseGoogleMapsString(pastedText);
+          latlonInput.value = `lat=${lat}&lon=${lon}`;
+        } catch (error) {
+          logger.error('Failed to parse Google Maps string from paste', error);
+        }
+      }
+    });
 
   // Render an empty result card as the default initial state
   renderResults([]);
@@ -136,10 +112,29 @@ async function handleSearch() {
     logger.debug('Search configuration collected', { config, params });
 
     // 3. Call Service
-    const results = await apiService.searchNominatim(config, params);
+    const { resultObj, url } = await apiService.searchNominatim(config, params);
 
-    // 4. Render Results
-    renderResults(results);
+    // 4. Update Links
+    const nominatimUrlEl = document.getElementById('nominatim-url');
+    if (nominatimUrlEl) {
+      nominatimUrlEl.href = url;
+    }
+
+    // Construct Google Maps URL
+    // Google Maps search URL format: https://www.google.com/maps/search/?api=1&query=lat,lon
+    // We need to extract lat and lon from the url or params. 
+    // Since we have the url from apiService, let's try to parse it or use the latlon.
+    const urlObj = new URL(url);
+    const lat = urlObj.searchParams.get('lat');
+    const lon = urlObj.searchParams.get('lon');
+    
+    const googleUrlEl = document.getElementById('google-url');
+    if (googleUrlEl && lat && lon) {
+      googleUrlEl.href = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+    }
+
+    // 5. Render Results
+    renderResults(resultObj);
 
   } catch (error) {
     logger.error('Nominatim search failed', error);

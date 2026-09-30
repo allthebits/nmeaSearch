@@ -74,16 +74,38 @@ html, body {
   overflow-x: hidden;        /* <— CRITICAL */
 }
 
-/* Prevent columns from expanding past viewport */
-[class^="col-"], [class*=" col-"] {
-  max-width: 100%;
-  overflow-x: hidden;        /* <— CRITICAL */
-}
-
 /* Row 3: Statistics/Information */
 .row-stats {
   height: var(--row-3-height);
   flex-shrink: 0;
   width: 100%;
   overflow-x: hidden;        /* <— CRITICAL */
+}
+
+/* Prevent columns from expanding past viewport */
+[class^="col-"], [class*=" col-"] {
+  overflow-x: hidden;        /* <— CRITICAL */
+}
+
+#search-latlon, #search-gps-string{
+  width: 80% !important;
+}
+
+#search-google {
+  width: 80% !important;
+}
+
+#nominatim-search-form {
+  display: flex;
+  flex-wrap: nowrap;      /* keep them on one line */
+  width: 100%;
+}
+
+#section-latlon, #section-gps {
+  width: 40%;
+  display: inline-block;
+}
+#section-google {
+  width: 60%;
+  display: inline-block;
 }
