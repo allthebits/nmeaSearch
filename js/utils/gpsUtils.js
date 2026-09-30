@@ -60,12 +60,15 @@ export function parseGoogleMapsString(url) {
     throw new Error("URL must be a string");
   }
 
-  const prefix = "https://www.google.com/maps/@";
+  const prefix = "https://www.google.com/maps/";
 
   if (!url.startsWith(prefix)) {
-    throw new Error("URL must start with https://www.google.com/maps/@");
+    throw new Error(`URL must start with ${prefix}   url was: ${url}`);
   }
   const atIndex = url.indexOf("@");
+  if (atIndex === -1) {
+    throw new Error("Google Maps URL does not contain '@' coordinate section");
+  }
 
   // Extract substring after '@'
   const coordPart = url.substring(atIndex + 1);

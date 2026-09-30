@@ -133,6 +133,11 @@ async function handleSearch() {
       googleUrlEl.href = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
     }
 
+    const geofabrikUrlEl = document.getElementById('geofabrik-url');
+    if (geofabrikUrlEl && lat && lon) {
+      geofabrikUrlEl.href = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&extratags=1`;
+    }
+
     // 5. Render Results
     renderResults(resultObj);
 
