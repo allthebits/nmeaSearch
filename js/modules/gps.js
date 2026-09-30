@@ -8,7 +8,9 @@ import { logger } from '../utils/logger.js';
  */
 export function initGpsSearch() {
   logger.info('Initializing GPS Search Module');
-  // Future logic for Tab 2 goes here
+  const gpsSqlButton = document.getElementById("gps-sql-button")
+  
+  gpsSqlButton.addEventListener("click",generateSQL);
 }
 
 async function handleSearch() {
@@ -91,4 +93,119 @@ function showError(message) {
       </div>
     `;
   }
+}
+
+function generateSQL() {
+  const prefix = 'e.';   // prefix for all field names
+
+  // --- Read form values ---
+  const dateCompare = document.getElementById("nmea_compare").value;
+  const dateValue   = document.getElementById("nmea_date").value;
+  const timeValue   = document.getElementById("nmea_time").value;
+
+  const locCompare  = document.getElementById("nmea_location_compare").value;
+  const stateValue  = document.getElementById("state").value;
+  const townValue   = document.getElementById("town").value.trim();
+  const postValue   = document.getElementById("postcode").value.trim();
+
+  const speedCompare = document.getElementById("nmea_speed_compare").value;
+  const speedValue   = document.getElementById("speed").value;
+
+  // --- Sanity check: if ALL fields are empty ---
+  const nothingSelected =
+    !dateValue &&
+    !timeValue &&
+    !stateValue &&
+    !townValue &&
+    !postValue &&
+    !speedValue;
+
+  if (nothingSelected) {
+    showGpsPopup("Please select at least one search option.");
+    return;
+  }
+
+  // --- Operator maps ---
+  const opMap = {
+    eq: "=",
+    lte: "<=",
+    gte: ">="
+  };
+
+  const locOpMap = {
+    eq: "=",
+    like: "LIKE"
+  };
+
+  // --- Build SQL conditions ---
+  let conditions = [];
+
+  // Date + Time
+  if (dateValue) {
+    conditions.push(`${prefix}nmea_date ${opMap[dateCompare]} '${dateValue}'`);
+  }
+  if (timeValue) {
+    conditions.push(`${prefix}nmea_time ${opMap[dateCompare]} '${timeValue}'`);
+  }
+
+  // Location fields
+  if (stateValue) {
+    conditions.push(`${prefix}state ${locOpMap[locCompare]} '${stateValue}'`);
+  }
+
+  if (townValue !== "") {
+    const townSQL = locCompare === "like"
+      ? `${prefix}town LIKE '%${townValue}%'`
+      : `${prefix}town = '${townValue}'`;
+    conditions.push(townSQL);
+  }
+
+  if (postValue !== "") {
+    conditions.push(`${prefix}postcode ${locOpMap[locCompare]} '${postValue}'`);
+  }
+
+  // Speed
+  if (speedValue !== "") {
+    conditions.push(`${prefix}speed ${opMap[speedCompare]} ${speedValue}`);
+  }
+
+  // --- Final SQL ---
+  let sql = "SELECT e.*, f.full_path FROM nmea_enriched e LEFT JOIN file_reference f ON e.file_ref_id = f.id";
+  if (conditions.length > 0) {
+    sql += "\nWHERE " + conditions.join("  AND ");
+  }
+  sql += ";";
+
+  // --- Set textarea ---
+  document.getElementById("gps_query").value = sql;
+}
+
+
+function showGpsPopup(message) {
+  // Create modal container
+  const modalDiv = document.createElement("div");
+  modalDiv.className = "modal fade";
+  modalDiv.id = "gpsDynamicModal";
+  modalDiv.tabIndex = -1;
+  modalDiv.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">GPS Query</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">${message}</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modalDiv);
+
+  const modal = new bootstrap.Modal(modalDiv);
+  modal.show();
+
+  modalDiv.addEventListener("hidden.bs.modal", () => modalDiv.remove());
 }

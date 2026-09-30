@@ -132,3 +132,52 @@ In nominatim.js - we will use the following login to populate 2 new values on 'c
 If search-latlon has a value, use this
 
 ?lat=40.581742&lon=-74.242663&format=json&extratags=1
+
+
+docker exec -it videoingest psql -U postgres -d nmea -c "SELECT e.*, f.full_path FROM nmea_enriched e LEFT JOIN file_reference f ON e.file_ref_id = f.id LIMIT 100;"
+
+      Indexes:
+        • idx_nmea_enriched_file_ref: btree (file_ref_id)
+        • idx_nmea_enriched_geo_hierarchy: btree (state, town, postcode)
+        • idx_nmea_enriched_road: btree (road)
+        • idx_nmea_enriched_speed: btree (speed_mph)
+        • idx_nmea_enriched_temporal_spatial: btree (nmea_date, nmea_time, latitude, longitude)
+        • nmea_enriched_pkey: btree (id)
+
+Query on
+
+nmea_date
+nmea_time
+Speed
+Town
+State
+postcode
+
+Display
+
+id
+nmea_date
+nmea_time
+Latitude
+longitude
+speed_mph
+class
+road
+Town
+state
+county
+postcode
+filname (full_path)
+
+I need a search entry for for the following fields using Bootstrap: 
+nmea_date Date Field, nmea_time time field, Speed real number, Town text field, State US State field, postcode 5 digit numberic postal code field
+
+Provide me a picture suggestion for what it would look like, and tell me what widgets I would use for each field
+
+
+Add a new DDLB control in the Town/State/Postcode group to be used to query SQL data :
+Equals, Like - use the correct value in the DDLB to help contruct a SQL statement from it
+
+
+Add a new DDLB control in the Speed group to be used to query SQL data :
+<=, =. >=  - use the correct value in the DDLB to help contruct a SQL statement from it
