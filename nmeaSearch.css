@@ -219,3 +219,8 @@ html, body {
 /* Zipcode */
 #gps-search-table th:nth-child(14),
 #gps-search-table td:nth-child(14) { width: 4rem; }
+
+textarea#gps_query.form-control {
+  width: 40% !important;
+  font-size: 12px;
+}
