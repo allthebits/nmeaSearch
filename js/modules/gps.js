@@ -208,12 +208,16 @@ function renderResults(results) {
   rows.forEach(result => {
     const tr = document.createElement('tr');
 
-    const makeLink = (title, url) => {
+    const makeLink = (title, url, tooltipText) => {
       const a = document.createElement('a');
       a.href = url;
       a.target = '_blank';
       a.rel = 'noopener';
       a.textContent = title;
+      a.dataset.bsToggle = 'tooltip';
+      a.dataset.bsPlacement = 'top';
+      a.title = tooltipText;
+      bootstrap.Tooltip.getOrCreateInstance(a);
       return a;
     };
 
@@ -253,9 +257,9 @@ function renderResults(results) {
       date,
       result.nmea_time,
       hasExtraCell,
-      makeLink('LocalNom', urlLocalNom),
-      makeLink('Geofabrik', urlGeofabrik),
-      makeLink('GMaps', urlGMaps),
+      makeLink('LocalNom', urlLocalNom, 'Reverse geocode using local Nominatim instance'),
+      makeLink('Geofabrik', urlGeofabrik, 'Reverse geocode using Geofabrik'),
+      makeLink('GMaps', urlGMaps, 'Open in Google Maps'),
       speed,
       result.class,
       result.road,

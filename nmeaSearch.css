@@ -248,3 +248,11 @@ textarea#gps_query.form-control {
 td.has-extra {
   background-color: #fff8e1;
 }
+
+pre#extraTagsContent {
+  white-space: pre-wrap;
+  font-family: monospace;
+  background: #f8f9fa;
+  border-left: 4px solid #007bff;
+  padding: 10px;
+}
