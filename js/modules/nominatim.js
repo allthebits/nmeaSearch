@@ -2,6 +2,7 @@
 
 import { logger } from '../utils/logger.js';
 import { domUtils } from '../utils/domUtils.js';
+import { localStorageService } from '../services/localStorageService.js';
 import { apiService } from '../services/apiService.js';
 import { parseGpsString, convertNmeaLat, convertNmeaLon, parseGoogleMapsString } from '../utils/gpsUtils.js';
 
@@ -41,6 +42,7 @@ export function initNominatim() {
     const latFinal = latVal !== '' ? latVal : '0.0';
     const lonFinal = lonVal !== '' ? lonVal : '0.0';
     latlonInput.value = `lat=${latFinal}&lon=${lonFinal}`;
+    latlonInput.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
   // Regex: lat=(+-)?digits.digits & lon=(+-)?digits.digits
@@ -68,6 +70,7 @@ export function initNominatim() {
         try {
           const { lat, lon } = parseGoogleMapsString(pastedText);
           latlonInput.value = `lat=${lat}&lon=${lon}`;
+          latlonInput.dispatchEvent(new Event('input', { bubbles: true }));
         } catch (error) {
           logger.error('Failed to parse Google Maps string from paste', error);
         }
@@ -88,6 +91,12 @@ export function initNominatim() {
         logger.error(`Search clicked, tabID is ${activeTabId} - but this is for nominatim-tab`);
       }
   });
+
+  localStorageService.bindInputs('nominatim', [
+    'search-latlon',
+    'search-gps-string',
+    'search-google'
+  ]);
 
 }
 

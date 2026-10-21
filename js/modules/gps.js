@@ -2,8 +2,12 @@
 
 import { logger } from '../utils/logger.js';
 import { domUtils } from '../utils/domUtils.js';
+import { localStorageService } from '../services/localStorageService.js';
 import { apiService } from '../services/apiService.js';
 import { configService, ServiceType } from '../services/configService.js';
+
+const GPS_QUERY_HISTORY_KEY = 'gps.queryHistory';
+const GPS_QUERY_HISTORY_LIMIT = 50;
 
 /**
  * Module for handling GPS Search functionality (Tab 2).
@@ -26,6 +30,19 @@ export function initGpsSearch() {
 
   window.addEventListener('resize', refreshTableBodyScroll);
   populateStateDropdown('state');
+  localStorageService.bindInputs('gps', [
+    'nmea_compare',
+    'nmea_date',
+    'nmea_time',
+    'nmea_location_compare',
+    'state',
+    'town',
+    'postcode',
+    'nmea_speed_compare',
+    'speed',
+    'gps_query'
+  ]);
+  initializeGpsQueryHistory();
 }
 
 async function handleSearch() {
@@ -46,6 +63,7 @@ async function handleSearch() {
     let sqlhost = configService.getServiceUrl(ServiceType.PGAPI)
     let sql = domUtils.getValue('gps_query')
 
+    saveGpsQueryHistory(sql);
     logger.debug('GPS Search configuration collected', { sqlhost, sql });
 
     // 3. Call Service
@@ -58,6 +76,87 @@ async function handleSearch() {
     logger.error('GPS search failed', error);
     showError('GPS Search failed. Please check your connection and configuration.');
   }
+}
+
+function saveGpsQueryHistory(gpsQuery) {
+  const history = getGpsQueryHistory();
+
+  const lastId = history.reduce((maxId, item) => {
+    return Number.isInteger(item?.id) ? Math.max(maxId, item.id) : maxId;
+  }, 0);
+
+  history.push({
+    id: lastId + 1,
+    gps_query: gpsQuery,
+    createdAt: new Date().toISOString()
+  });
+
+  if (history.length > GPS_QUERY_HISTORY_LIMIT) {
+    history.splice(0, history.length - GPS_QUERY_HISTORY_LIMIT);
+  }
+
+  localStorageService.setItem(GPS_QUERY_HISTORY_KEY, JSON.stringify(history));
+  renderGpsQueryHistory(history);
+}
+
+function getGpsQueryHistory() {
+  const storedHistory = localStorageService.getItem(GPS_QUERY_HISTORY_KEY);
+  if (storedHistory === null) return [];
+
+  try {
+    const parsedHistory = JSON.parse(storedHistory);
+    if (!Array.isArray(parsedHistory)) {
+      throw new TypeError('GPS query history must be an array');
+    }
+    return parsedHistory.filter(item =>
+      Number.isInteger(item?.id) && typeof item.gps_query === 'string'
+    );
+  } catch (error) {
+    logger.error('Unable to parse GPS query history; starting a new history', error);
+    return [];
+  }
+}
+
+function initializeGpsQueryHistory() {
+  const historySelect = document.getElementById('gps-query-history');
+  const queryInput = document.getElementById('gps_query');
+  if (!historySelect || !queryInput) {
+    logger.error('GPS query history controls not found in DOM');
+    return;
+  }
+
+  historySelect.addEventListener('change', () => {
+    const selectedEntry = getGpsQueryHistory().find(
+      entry => String(entry.id) === historySelect.value
+    );
+    if (!selectedEntry) return;
+
+    queryInput.value = selectedEntry.gps_query;
+    queryInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  renderGpsQueryHistory(getGpsQueryHistory());
+}
+
+function renderGpsQueryHistory(history) {
+  const historySelect = document.getElementById('gps-query-history');
+  if (!historySelect) return;
+
+  historySelect.replaceChildren(new Option('Select a saved query', ''));
+
+  [...history].reverse().forEach(entry => {
+    const timestamp = new Date(entry.createdAt);
+    const timeLabel = Number.isNaN(timestamp.getTime())
+      ? `Query ${entry.id}`
+      : timestamp.toLocaleString();
+    const queryLabel = entry.gps_query.replace(/\s+/g, ' ').trim();
+    const truncatedQuery = queryLabel.length > 80
+      ? `${queryLabel.slice(0, 77)}...`
+      : queryLabel;
+    const option = new Option(`#${entry.id} - ${timeLabel} - ${truncatedQuery}`, entry.id);
+    option.title = entry.gps_query;
+    historySelect.add(option);
+  });
 }
 
 function renderResults(results) {

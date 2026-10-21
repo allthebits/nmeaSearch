@@ -96,6 +96,11 @@ html, body {
   width: 80% !important;
 }
 
+.gps-query-history-control {
+  flex: 0 0 25%;
+  min-width: 12rem;
+}
+
 #nominatim-search-form {
   display: flex;
   flex-wrap: nowrap;      /* keep them on one line */
