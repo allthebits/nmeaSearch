@@ -167,6 +167,23 @@ html, body {
   table-layout: fixed;
 }
 
+#gps-search-table th[data-sort="date"],
+#gps-search-table th[data-sort="time"],
+#gps-search-table th[data-sort="Speed"],
+#gps-search-table th[data-sort="Class"],
+#gps-search-table th[data-sort="Road"],
+#gps-search-table th[data-sort="County"] {
+  cursor: pointer;
+}
+
+#gps-search-table th[aria-sort="ascending"]::after {
+  content: " \2191";
+}
+
+#gps-search-table th[aria-sort="descending"]::after {
+  content: " \2193";
+}
+
 /* ID */
 #gps-search-table th:nth-child(1),
 #gps-search-table td:nth-child(1) { width: 5rem; }

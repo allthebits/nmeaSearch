@@ -8,6 +8,10 @@ import { configService, ServiceType } from '../services/configService.js';
 
 const GPS_QUERY_HISTORY_KEY = 'gps.queryHistory';
 const GPS_QUERY_HISTORY_LIMIT = 50;
+const GPS_SORTABLE_COLUMNS = new Set(['date', 'time', 'speed', 'class', 'road', 'county']);
+
+let currentGpsResults = null;
+let gpsSort = { column: null, direction: 1 };
 
 /**
  * Module for handling GPS Search functionality (Tab 2).
@@ -28,6 +32,7 @@ export function initGpsSearch() {
       }
   });
 
+  initializeGpsTableSorting();
   window.addEventListener('resize', refreshTableBodyScroll);
   populateStateDropdown('state');
   localStorageService.bindInputs('gps', [
@@ -61,6 +66,7 @@ async function handleSearch() {
     const results = await apiService.searchGpsDatabase(sqlhost, sql);
 
     // 4. Render Results
+    currentGpsResults = results;
     renderResults(results);
 
   } catch (error) {
@@ -187,7 +193,19 @@ function renderResults(results) {
 
   domUtils.setText('stat-records-count', '' + results.count);
 
-  results.rows.forEach(result => {
+  const rows = [...results.rows];
+  if (gpsSort.column) {
+    rows.sort((left, right) => {
+      const comparison = gpsSort.column === 'datetime'
+        ? compareDateTime(left, right)
+        : gpsSort.column === 'speed'
+          ? compareSpeed(left, right)
+        : compareText(left[gpsSort.column], right[gpsSort.column]);
+      return comparison * gpsSort.direction;
+    });
+  }
+
+  rows.forEach(result => {
     const tr = document.createElement('tr');
 
     const makeLink = (title, url) => {
@@ -268,6 +286,75 @@ function renderResults(results) {
 
   updateTableBodyScroll(tbody);
   logger.info(`Rendered ${results.length} results from DB Query`);
+}
+
+function initializeGpsTableSorting() {
+  const table = document.getElementById('gps-search-table');
+  if (!table) return;
+
+  table.querySelectorAll('thead th[data-sort]').forEach(header => {
+    const column = header.dataset.sort.toLowerCase();
+    if (!GPS_SORTABLE_COLUMNS.has(column)) return;
+
+    const sortColumn = column === 'date' || column === 'time' ? 'datetime' : column;
+    header.tabIndex = 0;
+    header.setAttribute('aria-label', `Sort by ${header.textContent.trim()}`);
+
+    const sort = () => {
+      gpsSort = {
+        column: sortColumn,
+        direction: gpsSort.column === sortColumn ? -gpsSort.direction : 1
+      };
+      updateGpsSortHeaders(table);
+      if (currentGpsResults) renderResults(currentGpsResults);
+    };
+
+    header.addEventListener('click', sort);
+    header.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      sort();
+    });
+  });
+}
+
+function updateGpsSortHeaders(table) {
+  table.querySelectorAll('thead th[data-sort]').forEach(header => {
+    const column = header.dataset.sort.toLowerCase();
+    const sortColumn = column === 'date' || column === 'time' ? 'datetime' : column;
+    if (!GPS_SORTABLE_COLUMNS.has(column) || sortColumn !== gpsSort.column) {
+      header.removeAttribute('aria-sort');
+      return;
+    }
+
+    header.setAttribute('aria-sort', gpsSort.direction === 1 ? 'ascending' : 'descending');
+  });
+}
+
+function compareDateTime(left, right) {
+  const leftDateTime = `${left.nmea_date ?? ''} ${left.nmea_time ?? ''}`;
+  const rightDateTime = `${right.nmea_date ?? ''} ${right.nmea_time ?? ''}`;
+  return compareText(leftDateTime, rightDateTime);
+}
+
+function compareSpeed(left, right) {
+  const leftSpeed = Number(left.speed_mph);
+  const rightSpeed = Number(right.speed_mph);
+  const leftHasSpeed = left.speed_mph !== null && left.speed_mph !== '' && Number.isFinite(leftSpeed);
+  const rightHasSpeed = right.speed_mph !== null && right.speed_mph !== '' && Number.isFinite(rightSpeed);
+
+  if (!leftHasSpeed || !rightHasSpeed) {
+    return leftHasSpeed === rightHasSpeed ? 0 : leftHasSpeed ? -1 : 1;
+  }
+
+  return leftSpeed - rightSpeed;
+}
+
+function compareText(left, right) {
+  return String(left ?? '').localeCompare(String(right ?? ''), undefined, {
+    numeric: true,
+    sensitivity: 'base'
+  });
 }
 
 function updateTableBodyScroll(tbody) {
