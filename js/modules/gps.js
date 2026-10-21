@@ -121,13 +121,13 @@ function renderResults(results) {
       hasExtraCell = 'FALSE';
     }
 
-    const speed = result.speed_mph != null
-      ? String(result.speed_mph).slice(0, 10)
-      : '';
+    const speed = result.speed_mph != null ? String(result.speed_mph).slice(0, 7) : '';
+    const _date = result.nmea_date != null ? result.nmea_date.replace(/-/g, (m, idx) => idx === 7 ? '/' : '-') : '';
+    const date = _date.length <= 1 ? '' :  _date.slice(0, 10);
 
     const cells = [
       result.id,
-      result.nmea_date,
+      date,
       result.nmea_time,
       hasExtraCell,
       makeLink('LocalNom', urlLocalNom),

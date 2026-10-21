@@ -147,3 +147,59 @@ html, body {
   width: 100%;
   table-layout: fixed;
 }
+
+/* ID */
+#gps-search-table th:nth-child(1),
+#gps-search-table td:nth-child(1) { width: 5rem; }
+
+/* Date */
+#gps-search-table th:nth-child(2),
+#gps-search-table td:nth-child(2) { width: 6rem; }
+
+/* Time */
+#gps-search-table th:nth-child(3),
+#gps-search-table td:nth-child(3) { width: 4rem; }
+
+/* Extags */
+#gps-search-table th:nth-child(4),
+#gps-search-table td:nth-child(4) { width: 4rem; }
+
+/* LocalNom */
+#gps-search-table th:nth-child(5),
+#gps-search-table td:nth-child(5) { width: 5rem; }
+
+/* Geofabrik */
+#gps-search-table th:nth-child(6),
+#gps-search-table td:nth-child(6) { width: 5rem; }
+
+/* GMaps */
+#gps-search-table th:nth-child(7),
+#gps-search-table td:nth-child(7) { width: 4rem; }
+
+/* Speed */
+#gps-search-table th:nth-child(8),
+#gps-search-table td:nth-child(8) { width: 6rem; }
+
+/* Class */
+#gps-search-table th:nth-child(9),
+#gps-search-table td:nth-child(9) { width: 6rem; }
+
+/* Road */
+#gps-search-table th:nth-child(10),
+#gps-search-table td:nth-child(10) { width: 12rem; }
+
+/* Town */
+#gps-search-table th:nth-child(11),
+#gps-search-table td:nth-child(11) { width: 8rem; }
+
+/* State */
+#gps-search-table th:nth-child(12),
+#gps-search-table td:nth-child(12) { width: 8rem; }
+
+/* County */
+#gps-search-table th:nth-child(13),
+#gps-search-table td:nth-child(13) { width: 10rem; }
+
+/* Zipcode */
+#gps-search-table th:nth-child(14),
+#gps-search-table td:nth-child(14) { width: 4rem; }
