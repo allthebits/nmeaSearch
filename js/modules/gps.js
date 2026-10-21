@@ -50,15 +50,6 @@ async function handleSearch() {
     logger.info('GPS search submission initiated');
 
     // 1. Collect Configuration
-    const config = {
-      hostname: domUtils.getValue('video-hostname'),
-      username: domUtils.getValue('video-username'),
-      password: domUtils.getValue('video-password'),
-      port: domUtils.getValue('video-port')
-    };
-
-    // 2. Collect Search Parameters
-    //const lat = domUtils.getValue('search-lat');
 
     let sqlhost = configService.getServiceUrl(ServiceType.PGAPI)
     let sql = domUtils.getValue('gps_query')
@@ -79,17 +70,30 @@ async function handleSearch() {
 }
 
 function saveGpsQueryHistory(gpsQuery) {
-  const history = getGpsQueryHistory();
+  const queryKey = gpsQuery.trim();
+  const historyByQuery = new Map();
 
-  const lastId = history.reduce((maxId, item) => {
-    return Number.isInteger(item?.id) ? Math.max(maxId, item.id) : maxId;
-  }, 0);
-
-  history.push({
-    id: lastId + 1,
-    gps_query: gpsQuery,
-    createdAt: new Date().toISOString()
+  getGpsQueryHistory().forEach(item => {
+    const existingQueryKey = item.gps_query.trim();
+    if (!historyByQuery.has(existingQueryKey)) {
+      historyByQuery.set(existingQueryKey, item);
+    }
   });
+
+  const history = [...historyByQuery.values()];
+  const queryAlreadySaved = historyByQuery.has(queryKey);
+
+  if (queryKey && !queryAlreadySaved) {
+    const lastId = history.reduce((maxId, item) => {
+      return Number.isInteger(item?.id) ? Math.max(maxId, item.id) : maxId;
+    }, 0);
+
+    history.push({
+      id: lastId + 1,
+      gps_query: gpsQuery,
+      createdAt: new Date().toISOString()
+    });
+  }
 
   if (history.length > GPS_QUERY_HISTORY_LIMIT) {
     history.splice(0, history.length - GPS_QUERY_HISTORY_LIMIT);

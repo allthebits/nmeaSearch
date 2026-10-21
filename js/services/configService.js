@@ -30,6 +30,32 @@ export const configService = {
   getServiceUrl(service) {
     return this.urls[service];
   },
+  getServiceProtocol(service) {
+    const url = this.urls[service];
+    if (!url) return null;
+    return new URL(url).protocol.replace(':', '');
+  },
+  getServiceHostname(service) {
+    const url = this.urls[service];
+    if (!url) return null;
+    return new URL(url).hostname;
+  },
+  getServiceHostnamePort(service) {
+    const url = this.urls[service];
+    if (!url) return null;
+    const u = new URL(url);
+    // If the URL has an explicit port, include it
+    return u.port ? `${u.hostname}:${u.port}` : u.hostname;
+  },
+  getServiceHost(service) {
+    const url = this.urls[service];
+    if (!url) return null;
+
+    const u = new URL(url);
+
+    // Return everything AFTER protocol://
+    return url.replace(`${u.protocol}//`, '');
+  },
 
   /**
    * Generates a service-specific URL for reverse geocoding.

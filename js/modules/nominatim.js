@@ -5,6 +5,7 @@ import { domUtils } from '../utils/domUtils.js';
 import { localStorageService } from '../services/localStorageService.js';
 import { apiService } from '../services/apiService.js';
 import { parseGpsString, convertNmeaLat, convertNmeaLon, parseGoogleMapsString } from '../utils/gpsUtils.js';
+import { configService, ServiceType } from '../services/configService.js';
 
 //*************************************************************************************************** */
 
@@ -108,8 +109,8 @@ async function handleSearch() {
   try {
     // 1. Collect Configuration
     const config = {
-      protocol: domUtils.getValue('nominatim-protocol'),
-      hostname: domUtils.getValue('nominatim-hostname')
+      protocol: configService.getServiceProtocol(ServiceType.NOMINATIM),
+      hostname: configService.getServiceHostnamePort(ServiceType.NOMINATIM)
     };
 
     // 2. Collect Search Parameters

@@ -1,7 +1,6 @@
 /* nmeaSearch.css */
 
 :root {
-  --row-1-height: 60px;
   --row-3-height: 35px;
 }
 
@@ -28,7 +27,6 @@ html, body {
 
 /* Row 1: Controls */
 .row-controls {
-  height: var(--row-1-height);
   flex-shrink: 0;
   width: 100%;
   overflow-x: hidden;   /* <— CRITICAL */

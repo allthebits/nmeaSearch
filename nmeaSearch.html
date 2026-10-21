@@ -13,35 +13,6 @@
     <!-- Row 1: Controls -->
     <header class="row-controls border-bottom bg-white shadow-sm">
       <div class="container-fluid h-100 d-flex align-items-center">
-        <form class="row g-3 align-items-center w-100">
-          <!-- Nominatim Section -->
-          <div class="col-auto d-flex align-items-center">
-            <label class="form-label me-2 mb-0 fw-bold">Nominatim:</label>
-            <select class="form-select form-select-sm me-2" id="nominatim-protocol" style="width: auto;">
-              <option value="http" selected>http</option>
-              <option value="https">https</option>
-            </select>
-            <input type="text" class="form-control form-control-sm" id="nominatim-hostname" placeholder="localhost:8080" value="192.168.0.115:8080" aria-label="Nominatim Hostname">
-          </div>
-
-          <div class="vr mx-3 text-muted"></div>
-
-          <!-- Video Data Section -->
-          <div class="col-auto d-flex align-items-center">
-            <label class="form-label me-2 mb-0 fw-bold">Video data:</label>
-            <input type="text" class="form-control form-control-sm me-2" id="video-hostname" placeholder="192.168.0.115" value="192.168.0.115" aria-label="Video Hostname">
-            <input type="text" class="form-control form-control-sm me-2" id="video-username" placeholder="postgres" value="videoingest" aria-label="Video Username">
-            <input type="password" class="form-control form-control-sm me-2" id="video-password" placeholder="password" value="videoingest" aria-label="Video Password">
-            <input type="text" class="form-control form-control-sm me-2" id="video-port" value="5444" aria-label="Video Port">
-          </div>
-
-          <div class="vr mx-3 text-muted"></div>
-
-          <!-- Button Controls Section -->
-          <div class="col-auto d-flex align-items-center">
-            <button type="button" class="btn btn-primary btn-sm" id="search-button">Search</button>
-          </div>>
-        </form>
       </div>
     </header>
 
@@ -326,6 +297,7 @@
         <div class="me-4" id="stat-status">
           <span class="text-secondary">Status:</span> <span class="badge bg-danger">Ready</span>
         </div>
+        <button type="button" class="btn btn-primary btn-sm me-4" id="search-button" data-bs-toggle="tooltip" data-bs-placement="top" title="Run the Query">Search</button>
         <div class="me-4" id="stat-count">
           <span class="text-secondary">Records:</span> <span id="stat-records-count">-1</span>
         </div>

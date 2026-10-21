@@ -18,6 +18,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initGpsSearch();
     initTab3();
 
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+      new bootstrap.Tooltip(el);
+    });
+
     logger.info('All modules initialized successfully.');
   } catch (error) {
     logger.error('Critical failure during application initialization', error);
