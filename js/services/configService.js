@@ -14,12 +14,24 @@ export const ServiceType = Object.freeze({
   PGAPI: 'pgapi'
 });
 
+const resolveOrigin = (origin, defaultOrigin) =>
+  origin.startsWith('${') ? defaultOrigin : origin.replace(/\/+$/, '');
+
+const nominatimOrigin = resolveOrigin(
+  '${NOMINATIM_ORIGIN}',
+  'http://192.168.0.115:8080'
+);
+const pgApiOrigin = resolveOrigin(
+  '${PGAPI_ORIGIN}',
+  'http://192.168.0.115:3000'
+);
+
 export const configService = {
   urls: {
-    [ServiceType.NOMINATIM]: 'http://192.168.0.115:8080/reverse',
+    [ServiceType.NOMINATIM]: `${nominatimOrigin}/reverse`,
     [ServiceType.GEOFABRIK]: 'https://nominatim.openstreetmap.org/reverse',
     [ServiceType.GMAPS]: 'https://maps.googleapis.com/maps/api',
-    [ServiceType.PGAPI]: 'http://192.168.0.115:3000/api/query/nmea',
+    [ServiceType.PGAPI]: `${pgApiOrigin}/api/query/nmea`,
   },
 
   /**
