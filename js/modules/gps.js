@@ -24,6 +24,7 @@ export function initGpsSearch() {
       }
   });
 
+  window.addEventListener('resize', refreshTableBodyScroll);
   populateStateDropdown('state');
 }
 
@@ -77,6 +78,7 @@ function renderResults(results) {
     td.textContent = 'No results found';
     tr.appendChild(td);
     tbody.appendChild(tr);
+    updateTableBodyScroll(tbody);
     return;
   }
 
@@ -156,7 +158,17 @@ function renderResults(results) {
     tbody.appendChild(tr);
   });
 
+  updateTableBodyScroll(tbody);
   logger.info(`Rendered ${results.length} results from DB Query`);
+}
+
+function updateTableBodyScroll(tbody) {
+  tbody.classList.toggle('has-overflow', tbody.scrollHeight > tbody.clientHeight);
+}
+
+function refreshTableBodyScroll() {
+  const tbody = document.querySelector('#gps-search-table tbody');
+  if (tbody) updateTableBodyScroll(tbody);
 }
 
 /**
