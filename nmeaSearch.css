@@ -214,7 +214,7 @@ html, body {
 
 /* Speed */
 #gps-search-table th:nth-child(8),
-#gps-search-table td:nth-child(8) { width: 6rem; }
+#gps-search-table td:nth-child(8) { width: 4rem; }
 
 /* Class */
 #gps-search-table th:nth-child(9),
