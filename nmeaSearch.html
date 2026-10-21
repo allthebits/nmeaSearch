@@ -207,7 +207,10 @@
                 rows="3"
                 placeholder="Enter GPS SQL query or parameters here..."></textarea>
       <div class="gps-query-history-control">
-        <label for="gps-query-history" class="form-label small fw-bold mb-1">Query History</label>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+          <label for="gps-query-history" class="form-label small fw-bold mb-0">Query History</label>
+          <button type="button" class="btn btn-outline-danger btn-sm" id="delete-gps-query-history" disabled>Delete Selected</button>
+        </div>
         <select id="gps-query-history" class="form-select form-select-sm" aria-label="GPS query history">
           <option value="">Select a saved query</option>
         </select>

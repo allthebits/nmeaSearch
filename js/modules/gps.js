@@ -130,12 +130,14 @@ function getGpsQueryHistory() {
 function initializeGpsQueryHistory() {
   const historySelect = document.getElementById('gps-query-history');
   const queryInput = document.getElementById('gps_query');
-  if (!historySelect || !queryInput) {
+  const deleteButton = document.getElementById('delete-gps-query-history');
+  if (!historySelect || !queryInput || !deleteButton) {
     logger.error('GPS query history controls not found in DOM');
     return;
   }
 
   historySelect.addEventListener('change', () => {
+    deleteButton.disabled = historySelect.value === '';
     const selectedEntry = getGpsQueryHistory().find(
       entry => String(entry.id) === historySelect.value
     );
@@ -145,6 +147,22 @@ function initializeGpsQueryHistory() {
     queryInput.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
+  deleteButton.addEventListener('click', () => {
+    const selectedId = Number(historySelect.value);
+    if (!Number.isInteger(selectedId)) return;
+
+    const savedHistory = getGpsQueryHistory();
+    const selectedEntry = savedHistory.find(entry => entry.id === selectedId);
+    if (selectedEntry && queryInput.value.trim() === selectedEntry.gps_query.trim()) {
+      queryInput.value = '';
+      queryInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    const history = savedHistory.filter(entry => entry.id !== selectedId);
+    localStorageService.setItem(GPS_QUERY_HISTORY_KEY, JSON.stringify(history));
+    renderGpsQueryHistory(history);
+  });
+
   renderGpsQueryHistory(getGpsQueryHistory());
 }
 
@@ -152,6 +170,8 @@ function renderGpsQueryHistory(history) {
   const historySelect = document.getElementById('gps-query-history');
   if (!historySelect) return;
 
+  const deleteButton = document.getElementById('delete-gps-query-history');
+  if (deleteButton) deleteButton.disabled = true;
   historySelect.replaceChildren(new Option('Select a saved query', ''));
 
   [...history].reverse().forEach(entry => {
@@ -176,8 +196,6 @@ function renderResults(results) {
   const tbody = table.querySelector('tbody');
   if (!tbody) return;
 
-  tbody.innerHTML = '';
-
   if (!results || results.count < 1) {
     domUtils.setText('stat-records-count', '0');
 
@@ -186,7 +204,7 @@ function renderResults(results) {
     td.colSpan = 15;
     td.textContent = 'No results found';
     tr.appendChild(td);
-    tbody.appendChild(tr);
+    tbody.replaceChildren(tr);
     updateTableBodyScroll(tbody);
     return;
   }
@@ -204,6 +222,8 @@ function renderResults(results) {
       return comparison * gpsSort.direction;
     });
   }
+
+  const fragment = document.createDocumentFragment();
 
   rows.forEach(result => {
     const tr = document.createElement('tr');
@@ -285,9 +305,10 @@ function renderResults(results) {
       tr.appendChild(td);
     });
 
-    tbody.appendChild(tr);
+    fragment.appendChild(tr);
   });
 
+  tbody.replaceChildren(fragment);
   updateTableBodyScroll(tbody);
   logger.info(`Rendered ${results.length} results from DB Query`);
 }
