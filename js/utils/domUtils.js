@@ -31,5 +31,12 @@ export const domUtils = {
   clear: (id) => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = '';
+  },
+
+  getActiveTabId: () => {
+    // Find the nav-link that has the 'active' class
+    const activeLink = document.querySelector('.nav-tabs .nav-link.active');
+    return activeLink ? activeLink.getAttribute('id') : null;
   }
+  
 };

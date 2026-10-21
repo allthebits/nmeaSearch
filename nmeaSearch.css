@@ -109,3 +109,41 @@ html, body {
   width: 60%;
   display: inline-block;
 }
+
+/* Outer wrapper fills available space */
+.gps-table-wrapper {
+  height: 95%;
+  overflow: hidden;        /* Prevent outer scrollbar */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Table takes full height of wrapper */
+#gps-search-table {
+  height: 100%;
+  width: 100%;
+  border-collapse: separate;
+}
+
+/* Table header stays fixed */
+#gps-search-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+/* Scroll only the table body */
+#gps-search-table tbody {
+  display: block;
+  overflow-y: auto;        /* Scroll only when needed */
+  overflow-x: hidden;
+  flex: 1 1 auto;          /* Expand to available height */
+}
+
+/* Ensure rows align with header columns */
+#gps-search-table thead tr,
+#gps-search-table tbody tr {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}

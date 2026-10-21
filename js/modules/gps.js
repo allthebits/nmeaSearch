@@ -1,6 +1,9 @@
 /* js/modules/gps.js */
 
 import { logger } from '../utils/logger.js';
+import { domUtils } from '../utils/domUtils.js';
+import { apiService } from '../services/apiService.js';
+import { configService, ServiceType } from '../services/configService.js';
 
 /**
  * Module for handling GPS Search functionality (Tab 2).
@@ -9,8 +12,19 @@ import { logger } from '../utils/logger.js';
 export function initGpsSearch() {
   logger.info('Initializing GPS Search Module');
   const gpsSqlButton = document.getElementById("gps-sql-button")
-  
   gpsSqlButton.addEventListener("click",generateSQL);
+
+  document.getElementById('search-button')
+    .addEventListener('click', async () => {
+      const activeTabId = domUtils.getActiveTabId()
+      if (activeTabId == "gps-tab") {
+        await handleSearch();
+      } else {
+        logger.error(`Search clicked, tabID is ${activeTabId} - but this is for gps-tab`);
+      }
+  });
+
+  populateStateDropdown('state');
 }
 
 async function handleSearch() {
@@ -28,12 +42,13 @@ async function handleSearch() {
     // 2. Collect Search Parameters
     //const lat = domUtils.getValue('search-lat');
 
-    let params = {};
+    let sqlhost = configService.getServiceUrl(ServiceType.PGAPI)
+    let sql = domUtils.getValue('gps_query')
 
-    logger.debug('GPS Search configuration collected', { config, params });
+    logger.debug('GPS Search configuration collected', { sqlhost, sql });
 
     // 3. Call Service
-    const results = await apiService.searchGpsDatabase(config, params);
+    const results = await apiService.searchGpsDatabase(sqlhost, sql);
 
     // 4. Render Results
     renderResults(results);
@@ -45,19 +60,103 @@ async function handleSearch() {
 }
 
 function renderResults(results) {
-  const container = document.getElementById('gps-search-results-container');
-  if (!container) return;
+  const table = document.getElementById('gps-search-table');
+  if (!table) return;
 
-  if (!results || results.length === 0) {
-    container.innerHTML = ''; // Clear placeholder
-    const emptyCard = createResultCard({});
-    container.appendChild(emptyCard);
+  const tbody = table.querySelector('tbody');
+  if (!tbody) return;
+
+  tbody.innerHTML = '';
+
+  if (!results || results.count < 1) {
+    domUtils.setText('stat-records-count', '0');
+
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 15;
+    td.textContent = 'No results found';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
     return;
   }
 
-  logger.info(`Rendered ${results.length} results`);
-  container.innerHTML = ''; // Clear placeholder
+  domUtils.setText('stat-records-count', '' + results.count);
 
+  results.rows.forEach(result => {
+    const tr = document.createElement('tr');
+
+    const makeLink = (title, url) => {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = title;
+      return a;
+    };
+
+    const lat = result.latitude;
+    const lon = result.longitude;
+
+    const urlLocalNom = configService.getReverseGeocodeUrl(ServiceType.NOMINATIM, lat, lon);
+    const urlGeofabrik = configService.getReverseGeocodeUrl(ServiceType.GEOFABRIK, lat, lon);
+    const urlGMaps = configService.getReverseGeocodeUrl(ServiceType.GMAPS, lat, lon);
+
+    const hasExtra = result.extratags && Object.keys(result.extratags).length > 0;
+
+    // Build the HasExtra cell (TRUE becomes clickable)
+    let hasExtraCell;
+    if (hasExtra) {
+      const a = document.createElement('a');
+      a.href = '#';
+      a.textContent = 'TRUE';
+      a.style.cursor = 'pointer';
+
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        showExtraTagsModal(result.extratags);
+      });
+
+      hasExtraCell = a;
+    } else {
+      hasExtraCell = 'FALSE';
+    }
+
+    const speed = result.speed_mph != null
+      ? String(result.speed_mph).slice(0, 10)
+      : '';
+
+    const cells = [
+      result.id,
+      result.nmea_date,
+      result.nmea_time,
+      hasExtraCell,
+      makeLink('LocalNom', urlLocalNom),
+      makeLink('Geofabrik', urlGeofabrik),
+      makeLink('GMaps', urlGMaps),
+      speed,
+      result.class,
+      result.road,
+      result.town,
+      result.state,
+      result.county,
+      result.postcode,
+      result.full_path
+    ];
+
+    cells.forEach(value => {
+      const td = document.createElement('td');
+      if (value instanceof HTMLElement) {
+        td.appendChild(value);
+      } else {
+        td.textContent = value ?? '';
+      }
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+
+  logger.info(`Rendered ${results.length} results from DB Query`);
 }
 
 /**
@@ -82,6 +181,16 @@ function createResultCard(item) {
   return col;
 }
 
+function showExtraTagsModal(extratags) {
+  const modalEl = document.getElementById('extraTagsModal');
+  const contentEl = document.getElementById('extraTagsContent');
+
+  contentEl.textContent = JSON.stringify(extratags, null, 2);
+
+  const modal = new bootstrap.Modal(modalEl);
+  modal.show();
+}
+
 function showError(message) {
   const container = document.getElementById('search-results-container');
   if (container) {
@@ -96,7 +205,7 @@ function showError(message) {
 }
 
 function generateSQL() {
-  const prefix = 'e.';   // prefix for all field names
+  const prefix = '';   // prefix for all field names
 
   // --- Read form values ---
   const dateCompare = document.getElementById("nmea_compare").value;
@@ -166,15 +275,15 @@ function generateSQL() {
 
   // Speed
   if (speedValue !== "") {
-    conditions.push(`${prefix}speed ${opMap[speedCompare]} ${speedValue}`);
+    conditions.push(`${prefix}speed_mph ${opMap[speedCompare]} ${speedValue}`);
   }
 
   // --- Final SQL ---
-  let sql = "SELECT e.*, f.full_path FROM nmea_enriched e LEFT JOIN file_reference f ON e.file_ref_id = f.id";
+  let sql = "SELECT * FROM nmea_enriched_view ";
   if (conditions.length > 0) {
     sql += "\nWHERE " + conditions.join("  AND ");
   }
-  sql += ";";
+  sql += " LIMIT 500";
 
   // --- Set textarea ---
   document.getElementById("gps_query").value = sql;
@@ -208,4 +317,79 @@ function showGpsPopup(message) {
   modal.show();
 
   modalDiv.addEventListener("hidden.bs.modal", () => modalDiv.remove());
+}
+
+/**
+ * Populates a select element with specific US state options.
+ * The full name of the state is used as the 'value', 
+ * and the abbreviation is used as the display text.
+ * 
+ * @param {string} selectId - The ID of the select element to populate.
+ */
+function populateStateDropdown(selectId) {
+  const states = [
+    { abbr: 'FL', name: 'Florida' },
+    { abbr: 'GA', name: 'Georgia' },
+    { abbr: 'SC', name: 'South Carolina' },
+    { abbr: 'NC', name: 'North Carolina' },
+    { abbr: 'VA', name: 'Virginia' },
+    { abbr: 'DE', name: 'Delaware' },
+    { abbr: 'DC', name: 'District of Columbia' },
+    { abbr: 'MD', name: 'Maryland' },
+    { abbr: 'NJ', name: 'New Jersey' },
+    { abbr: 'NY', name: 'New York' },
+    { abbr: 'CT', name: 'Connecticut' },
+    { abbr: 'MA', name: 'Massachusetts' },
+    { abbr: 'NH', name: 'New Hampshire' },
+    { abbr: 'ME', name: 'Maine' },
+    { abbr: 'PA', name: 'Pennsylvania' },
+    { abbr: 'RI', name: 'Rhode Island' }
+  ];
+
+  const selectElement = document.getElementById(selectId);
+
+  if (!selectElement) {
+    console.error(`Element with ID "${selectId}" not found.`);
+    return;
+  }
+
+  // Clear existing options and add the default "Select" option
+  selectElement.innerHTML = '<option value="">Select</option>';
+
+  // Create and append option tags
+  states.forEach(state => {
+    const option = document.createElement('option');
+    option.value = state.name; // Full name as the value
+    option.textContent = state.abbr; // Abbreviation as the text
+    selectElement.appendChild(option);
+  });
+}
+
+function sortTable(){
+  document.querySelectorAll("#gps-search-table th").forEach(th => {
+    th.addEventListener("click", () => {
+      const table = th.closest("table");
+      const tbody = table.querySelector("tbody");
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      const index = Array.from(th.parentNode.children).indexOf(th);
+      const ascending = th.classList.toggle("asc");
+
+      rows.sort((a, b) => {
+        const A = a.children[index].innerText.trim();
+        const B = b.children[index].innerText.trim();
+
+        // Numeric sort if both values are numbers
+        if (!isNaN(A) && !isNaN(B)) {
+          return ascending ? A - B : B - A;
+        }
+
+        // Text sort
+        return ascending
+          ? A.localeCompare(B)
+          : B.localeCompare(A);
+      });
+
+      rows.forEach(row => tbody.appendChild(row));
+    });
+  });
 }

@@ -81,7 +81,12 @@ export function initNominatim() {
   
   document.getElementById('search-button')
     .addEventListener('click', async () => {
-    await handleSearch();
+      const activeTabId = domUtils.getActiveTabId()
+      if (activeTabId == "nominatim-tab") {
+        await handleSearch();
+      } else {
+        logger.error(`Search clicked, tabID is ${activeTabId} - but this is for nominatim-tab`);
+      }
   });
 
 }
