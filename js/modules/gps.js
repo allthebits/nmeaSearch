@@ -197,120 +197,142 @@ function renderResults(results) {
   if (!tbody) return;
 
   if (!results || results.count < 1) {
-    domUtils.setText('stat-records-count', '0');
-
-    const tr = document.createElement('tr');
-    const td = document.createElement('td');
-    td.colSpan = 15;
-    td.textContent = 'No results found';
-    tr.appendChild(td);
-    tbody.replaceChildren(tr);
-    updateTableBodyScroll(tbody);
+    renderEmptyResults(tbody);
     return;
   }
 
   domUtils.setText('stat-records-count', '' + results.count);
 
-  const rows = [...results.rows];
-  if (gpsSort.column) {
-    rows.sort((left, right) => {
-      const comparison = gpsSort.column === 'datetime'
-        ? compareDateTime(left, right)
-        : gpsSort.column === 'speed'
-          ? compareSpeed(left, right)
-        : compareText(left[gpsSort.column], right[gpsSort.column]);
-      return comparison * gpsSort.direction;
-    });
-  }
-
-  const fragment = document.createDocumentFragment();
-
-  rows.forEach(result => {
-    const tr = document.createElement('tr');
-
-    const makeLink = (title, url, tooltipText) => {
-      const a = document.createElement('a');
-      a.href = url;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = title;
-      a.dataset.bsToggle = 'tooltip';
-      a.dataset.bsPlacement = 'top';
-      a.title = tooltipText;
-      bootstrap.Tooltip.getOrCreateInstance(a);
-      return a;
-    };
-
-    const lat = result.latitude;
-    const lon = result.longitude;
-
-    const urlLocalNom = configService.getReverseGeocodeUrl(ServiceType.NOMINATIM, lat, lon);
-    const urlGeofabrik = configService.getReverseGeocodeUrl(ServiceType.GEOFABRIK, lat, lon);
-    const urlGMaps = configService.getReverseGeocodeUrl(ServiceType.GMAPS, lat, lon);
-
-    const hasExtra = result.extratags && Object.keys(result.extratags).length > 0;
-
-    // Build the HasExtra cell (TRUE becomes clickable)
-    let hasExtraCell;
-    if (hasExtra) {
-      const a = document.createElement('a');
-      a.href = '#';
-      a.textContent = 'TRUE';
-      a.style.cursor = 'pointer';
-
-      a.addEventListener('click', (e) => {
-        e.preventDefault();
-        showExtraTagsModal(result.extratags);
-      });
-
-      hasExtraCell = a;
-    } else {
-      hasExtraCell = 'FALSE';
-    }
-
-    const speed = result.speed_mph != null ? String(Number(result.speed_mph).toFixed(2)) : '';
-    const _date = result.nmea_date != null ? result.nmea_date.replace(/-/g, (m, idx) => idx === 7 ? '/' : '-') : '';
-    const date = _date.length <= 1 ? '' :  _date.slice(0, 10);
-
-    const cells = [
-      result.id,
-      date,
-      result.nmea_time,
-      hasExtraCell,
-      makeLink('LocalNom', urlLocalNom, 'Reverse geocode using local Nominatim instance'),
-      makeLink('Geofabrik', urlGeofabrik, 'Reverse geocode using Geofabrik'),
-      makeLink('GMaps', urlGMaps, 'Open in Google Maps'),
-      speed,
-      result.class,
-      result.road,
-      result.town,
-      result.state,
-      result.county,
-      result.postcode,
-      result.full_path
-    ];
-
-    cells.forEach(value => {
-      const td = document.createElement('td');
-      if (value instanceof HTMLElement) {
-        td.appendChild(value);
-
-        // If the HTMLElement itself contains TRUE
-        if (value.textContent.trim() === 'TRUE') {
-          td.classList.add('has-extra');
-        }
-      } else {
-        td.textContent = value ?? '';
-      }
-      tr.appendChild(td);
-    });
-
-    fragment.appendChild(tr);
-  });
-
+  const fragment = createResultsFragment(getSortedResults(results.rows));
   tbody.replaceChildren(fragment);
   updateTableBodyScroll(tbody);
   logger.info(`Rendered ${results.length} results from DB Query`);
+}
+
+function renderEmptyResults(tbody) {
+  domUtils.setText('stat-records-count', '0');
+
+  const row = document.createElement('tr');
+  const cell = document.createElement('td');
+  cell.colSpan = 15;
+  cell.textContent = 'No results found';
+  row.appendChild(cell);
+
+  tbody.replaceChildren(row);
+  updateTableBodyScroll(tbody);
+}
+
+function getSortedResults(results) {
+  const rows = [...results];
+  if (!gpsSort.column) return rows;
+
+  rows.sort((left, right) => {
+    const comparison = gpsSort.column === 'datetime'
+      ? compareDateTime(left, right)
+      : gpsSort.column === 'speed'
+        ? compareSpeed(left, right)
+        : compareText(left[gpsSort.column], right[gpsSort.column]);
+    return comparison * gpsSort.direction;
+  });
+
+  return rows;
+}
+
+function createResultsFragment(results) {
+  const fragment = document.createDocumentFragment();
+  results.forEach(result => fragment.appendChild(createResultRow(result)));
+  return fragment;
+}
+
+function createResultRow(result) {
+  const row = document.createElement('tr');
+  const date = formatGpsDate(result.nmea_date);
+  const speed = result.speed_mph != null ? String(Number(result.speed_mph).toFixed(2)) : '';
+  const cells = [
+    result.id,
+    date,
+    result.nmea_time,
+    createExtraTagsCell(result.extratags),
+    createGpsLink(
+      'LocalNom',
+      ServiceType.NOMINATIM,
+      result.latitude,
+      result.longitude,
+      'Reverse geocode using local Nominatim instance'
+    ),
+    createGpsLink(
+      'Geofabrik',
+      ServiceType.GEOFABRIK,
+      result.latitude,
+      result.longitude,
+      'Reverse geocode using Geofabrik'
+    ),
+    createGpsLink(
+      'GMaps',
+      ServiceType.GMAPS,
+      result.latitude,
+      result.longitude,
+      'Open in Google Maps'
+    ),
+    speed,
+    result.class,
+    result.road,
+    result.town,
+    result.state,
+    result.county,
+    result.postcode,
+    result.full_path
+  ];
+
+  cells.forEach(value => appendResultCell(row, value));
+  return row;
+}
+
+function formatGpsDate(value) {
+  const formattedDate = value != null
+    ? value.replace(/-/g, (match, index) => index === 7 ? '/' : '-')
+    : '';
+  return formattedDate.length <= 1 ? '' : formattedDate.slice(0, 10);
+}
+
+function createGpsLink(title, serviceType, latitude, longitude, tooltipText) {
+  const link = document.createElement('a');
+  link.href = configService.getReverseGeocodeUrl(serviceType, latitude, longitude);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = title;
+  link.dataset.bsToggle = 'tooltip';
+  link.dataset.bsPlacement = 'top';
+  link.title = tooltipText;
+  bootstrap.Tooltip.getOrCreateInstance(link);
+  return link;
+}
+
+function createExtraTagsCell(extratags) {
+  if (!extratags || Object.keys(extratags).length === 0) return 'FALSE';
+
+  const link = document.createElement('a');
+  link.href = '#';
+  link.textContent = 'TRUE';
+  link.style.cursor = 'pointer';
+  link.addEventListener('click', event => {
+    event.preventDefault();
+    showExtraTagsModal(extratags);
+  });
+  return link;
+}
+
+function appendResultCell(row, value) {
+  const cell = document.createElement('td');
+  if (value instanceof HTMLElement) {
+    cell.appendChild(value);
+    if (value.textContent.trim() === 'TRUE') {
+      cell.classList.add('has-extra');
+    }
+  } else {
+    cell.textContent = value ?? '';
+  }
+  row.appendChild(cell);
 }
 
 function initializeGpsTableSorting() {
@@ -389,28 +411,6 @@ function updateTableBodyScroll(tbody) {
 function refreshTableBodyScroll() {
   const tbody = document.querySelector('#gps-search-table tbody');
   if (tbody) updateTableBodyScroll(tbody);
-}
-
-/**
- * Creates a Bootstrap card for a single result using the HTML template
- * @param {object} item 
- * @returns {HTMLElement}
- */
-function createResultCard(item) {
-  const template = document.getElementById('gps-result-template');
-  if (!template) {
-    logger.error('GPS result template not found');
-    return document.createElement('div');
-  }
-
-  const col = document.createElement('div');
-  col.className = 'col-12';
-
-  // Clone the template content
-  const cardContent = template.content.cloneNode(true);
-
-  col.appendChild(cardContent);
-  return col;
 }
 
 function showExtraTagsModal(extratags) {
