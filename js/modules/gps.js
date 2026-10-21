@@ -252,6 +252,11 @@ function renderResults(results) {
       const td = document.createElement('td');
       if (value instanceof HTMLElement) {
         td.appendChild(value);
+
+        // If the HTMLElement itself contains TRUE
+        if (value.textContent.trim() === 'TRUE') {
+          td.classList.add('has-extra');
+        }
       } else {
         td.textContent = value ?? '';
       }

@@ -226,4 +226,8 @@ html, body {
 textarea#gps_query.form-control {
   width: 40% !important;
   font-size: 12px;
+
+}
+td.has-extra {
+  background-color: #fff8e1;
 }
