@@ -9,9 +9,11 @@ import { configService, ServiceType } from '../services/configService.js';
 const GPS_QUERY_HISTORY_KEY = 'gps.queryHistory';
 const GPS_QUERY_HISTORY_LIMIT = 50;
 const GPS_SORTABLE_COLUMNS = new Set(['date', 'time', 'speed', 'class', 'road', 'county']);
+const GPS_PAGE_SIZES = new Set([100, 500, 1000, 1500]);
 
 let currentGpsResults = null;
 let gpsSort = { column: null, direction: 1 };
+let gpsCurrentPage = 1;
 
 /**
  * Module for handling GPS Search functionality (Tab 2).
@@ -33,6 +35,7 @@ export function initGpsSearch() {
   });
 
   initializeGpsTableSorting();
+  initializeGpsPagination();
   window.addEventListener('resize', refreshTableBodyScroll);
   populateStateDropdown('state');
   localStorageService.bindInputs('gps', [
@@ -67,6 +70,7 @@ async function handleSearch() {
 
     // 4. Render Results
     currentGpsResults = results;
+    gpsCurrentPage = 1;
     renderResults(results);
 
   } catch (error) {
@@ -197,15 +201,25 @@ function renderResults(results) {
   if (!tbody) return;
 
   if (!results || results.count < 1) {
+    gpsCurrentPage = 1;
     renderEmptyResults(tbody);
+    updateGpsPagination(0);
     return;
   }
 
   domUtils.setText('stat-records-count', '' + results.count);
 
-  const fragment = createResultsFragment(getSortedResults(results.rows));
+  const sortedResults = getSortedResults(results.rows);
+  const pageSize = getGpsPageSize();
+  const pageCount = Math.max(1, Math.ceil(sortedResults.length / pageSize));
+  gpsCurrentPage = Math.min(gpsCurrentPage, pageCount);
+  const pageStart = (gpsCurrentPage - 1) * pageSize;
+  const pageResults = sortedResults.slice(pageStart, pageStart + pageSize);
+
+  const fragment = createResultsFragment(pageResults);
   tbody.replaceChildren(fragment);
   updateTableBodyScroll(tbody);
+  updateGpsPagination(sortedResults.length);
   logger.info(`Rendered ${results.length} results from DB Query`);
 }
 
@@ -335,6 +349,63 @@ function appendResultCell(row, value) {
   row.appendChild(cell);
 }
 
+function initializeGpsPagination() {
+  const pageSizeSelect = document.getElementById('gps-page-size');
+  const previousButton = document.getElementById('gps-previous-page');
+  const nextButton = document.getElementById('gps-next-page');
+  if (!pageSizeSelect || !previousButton || !nextButton) {
+    logger.error('GPS pagination controls not found in DOM');
+    return;
+  }
+
+  pageSizeSelect.addEventListener('change', () => {
+    const selectedSize = Number(pageSizeSelect.value);
+    if (!GPS_PAGE_SIZES.has(selectedSize)) {
+      logger.error(`Unsupported GPS results page size: ${pageSizeSelect.value}`);
+      return;
+    }
+
+    gpsCurrentPage = 1;
+    if (currentGpsResults) renderResults(currentGpsResults);
+  });
+
+  previousButton.addEventListener('click', () => {
+    if (gpsCurrentPage <= 1) return;
+    gpsCurrentPage -= 1;
+    if (currentGpsResults) renderResults(currentGpsResults);
+  });
+
+  nextButton.addEventListener('click', () => {
+    if (!currentGpsResults) return;
+    const pageCount = Math.ceil(currentGpsResults.rows.length / getGpsPageSize());
+    if (gpsCurrentPage >= pageCount) return;
+    gpsCurrentPage += 1;
+    renderResults(currentGpsResults);
+  });
+}
+
+function getGpsPageSize() {
+  const pageSize = Number(document.getElementById('gps-page-size')?.value);
+  return GPS_PAGE_SIZES.has(pageSize) ? pageSize : 100;
+}
+
+function updateGpsPagination(totalRows) {
+  const pageSize = getGpsPageSize();
+  const pageCount = Math.max(1, Math.ceil(totalRows / pageSize));
+  const pageStatus = document.getElementById('gps-page-status');
+  const previousButton = document.getElementById('gps-previous-page');
+  const nextButton = document.getElementById('gps-next-page');
+  if (!pageStatus || !previousButton || !nextButton) return;
+
+  const firstRow = totalRows === 0 ? 0 : (gpsCurrentPage - 1) * pageSize + 1;
+  const lastRow = Math.min(gpsCurrentPage * pageSize, totalRows);
+  pageStatus.textContent = totalRows === 0
+    ? 'No results'
+    : `Showing ${firstRow}-${lastRow} of ${totalRows}`;
+  previousButton.disabled = gpsCurrentPage <= 1;
+  nextButton.disabled = gpsCurrentPage >= pageCount;
+}
+
 function initializeGpsTableSorting() {
   const table = document.getElementById('gps-search-table');
   if (!table) return;
@@ -352,6 +423,7 @@ function initializeGpsTableSorting() {
         column: sortColumn,
         direction: gpsSort.column === sortColumn ? -gpsSort.direction : 1
       };
+      gpsCurrentPage = 1;
       updateGpsSortHeaders(table);
       if (currentGpsResults) renderResults(currentGpsResults);
     };
@@ -515,7 +587,7 @@ function generateSQL() {
   if (conditions.length > 0) {
     sql += "\nWHERE " + conditions.join("  AND ");
   }
-  sql += " LIMIT 500";
+  sql += " LIMIT 1500";
 
   // --- Set textarea ---
   document.getElementById("gps_query").value = sql;

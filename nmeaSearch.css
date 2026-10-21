@@ -125,15 +125,26 @@ html, body {
 }
 
 .gps-table-wrapper {
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
   overflow: hidden;
 }
 
+.gps-pagination {
+  flex: 0 0 auto;
+}
+
+#gps-page-size {
+  width: auto;
+}
+
 #gps-search-table {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
   border-collapse: separate;
   table-layout: fixed;

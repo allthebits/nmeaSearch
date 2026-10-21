@@ -234,6 +234,18 @@
                   <!-- TABLE START-->
 
 <div class="gps-table-wrapper">
+  <div class="gps-pagination d-flex align-items-center justify-content-end gap-2 mb-2">
+    <label for="gps-page-size" class="form-label small mb-0">Rows per page</label>
+    <select id="gps-page-size" class="form-select form-select-sm" aria-label="GPS results page size">
+      <option value="100" selected>100</option>
+      <option value="500">500</option>
+      <option value="1000">1000</option>
+      <option value="1500">1500</option>
+    </select>
+    <span id="gps-page-status" class="small text-nowrap" aria-live="polite">Page 1 of 1</span>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="gps-previous-page" aria-label="Previous page" disabled>Previous</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="gps-next-page" aria-label="Next page" disabled>Next</button>
+  </div>
   <table id="gps-search-table" class="table table-striped table-hover table-sm mb-0">
     <thead class="table-light">
       <tr>
