@@ -4,6 +4,7 @@ import { initNominatim } from './modules/nominatim.js';
 import { initGpsSearch } from './modules/gps.js?v=2';
 import { initTab3 } from './modules/tab3.js';
 import { logger } from './utils/logger.js';
+import { APP_VERSION } from './services/configService.js?v=2';
 
 /**
  * The main entry point for the NMEA Search Application.
@@ -11,6 +12,7 @@ import { logger } from './utils/logger.js';
  */
 document.addEventListener('DOMContentLoaded', () => {
   logger.info('Application initialization sequence started...');
+  document.getElementById('app-version').textContent = APP_VERSION;
 
   try {
     // Initialize Feature Modules

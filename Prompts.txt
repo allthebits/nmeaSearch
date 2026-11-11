@@ -496,3 +496,7 @@ When searching, for example this query: SELECT * FROM nmea_enriched_view WHERE e
     the data in the results table
 ------------------------
 
+Update the NMEA Search Engine v1.0 text with version 1.2 and put the version number somewhere easily configurable
+
+-----------------
+
