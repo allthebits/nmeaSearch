@@ -72,7 +72,7 @@ export const gpsSearchResults = {
 
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 15;
+    cell.colSpan = 16;
     cell.textContent = 'No results found';
     row.appendChild(cell);
 
@@ -148,6 +148,7 @@ export const gpsSearchResults = {
         'Open in Google Maps'
       ),
       speed,
+      result.elevation_feet,
       result.class,
       result.road,
       result.town,

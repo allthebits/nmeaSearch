@@ -1,7 +1,7 @@
 /* js/main.js */
 
 import { initNominatim } from './modules/nominatim.js';
-import { initGpsSearch } from './modules/gps.js';
+import { initGpsSearch } from './modules/gps.js?v=2';
 import { initTab3 } from './modules/tab3.js';
 import { logger } from './utils/logger.js';
 

@@ -487,3 +487,12 @@ Implement this in a way that will easily allow me to programmatically switch bet
 
 Find a convenient and conspicuous location to put LIMIT Dropdown, with -1, 100, 500, 1000, 5000, 10000 - include this is the SQL Generation 
     making sure if -1 is selected do not use LIMIT.  Default to 2000.
+
+The results area is no longer scrollable. Fix this.
+
+Add column elevation_feet to the right of Speed and give the header name Elevation, shrink the Filename columns a little to compensation for other changes to the table
+
+When searching, for example this query: SELECT * FROM nmea_enriched_view WHERE elevation_feet > 100 LIMIT 2000 The header columns are no longer aligned with
+    the data in the results table
+------------------------
+

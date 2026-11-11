@@ -6,7 +6,7 @@ import { apiService } from '../services/apiService.js';
 import { configService, ServiceType } from '../services/configService.js';
 import { gpsSearchForm as legacyGpsSearchForm } from './gps-search-form.js';
 import { getGpsQueryLimit, gpsSearchFormBuilder } from './gps-search-form-builder.js';
-import { gpsSearchResults } from './gps-search-results.js';
+import { gpsSearchResults } from './gps-search-results.js?v=2';
 import { gpsFormCollapse } from './gps-form-collapse.js';
 
 const GPS_SEARCH_FORM_IMPLEMENTATION = 'builder';
