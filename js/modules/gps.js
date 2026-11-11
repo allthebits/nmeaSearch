@@ -4,9 +4,15 @@ import { logger } from '../utils/logger.js';
 import { domUtils } from '../utils/domUtils.js';
 import { apiService } from '../services/apiService.js';
 import { configService, ServiceType } from '../services/configService.js';
-import { gpsSearchForm } from './gps-search-form.js';
+import { gpsSearchForm as legacyGpsSearchForm } from './gps-search-form.js';
+import { getGpsQueryLimit, gpsSearchFormBuilder } from './gps-search-form-builder.js';
 import { gpsSearchResults } from './gps-search-results.js';
 import { gpsFormCollapse } from './gps-form-collapse.js';
+
+const GPS_SEARCH_FORM_IMPLEMENTATION = 'builder';
+const gpsSearchForm = GPS_SEARCH_FORM_IMPLEMENTATION === 'legacy'
+  ? legacyGpsSearchForm
+  : gpsSearchFormBuilder;
 
 /**
  * GPS Search Module
@@ -21,6 +27,9 @@ import { gpsFormCollapse } from './gps-form-collapse.js';
  */
 export function initGpsSearch() {
   logger.info('Initializing GPS Search Module');
+
+  gpsSearchForm.mount(document.getElementById('gps-search-form-host'));
+  populateStateDropdown('state');
 
   // Initialize modular components
   gpsSearchForm.init(generateSQL, handleSearch);
@@ -38,7 +47,6 @@ export function initGpsSearch() {
       }
   });
 
-  populateStateDropdown('state');
 }
 
 /**
@@ -193,7 +201,8 @@ function generateSQL() {
   if (conditions.length > 0) {
     sql += "\nWHERE " + conditions.join("  AND ");
   }
-  sql += " LIMIT 1500";
+  const limit = getGpsQueryLimit();
+  if (limit !== -1) sql += ` LIMIT ${limit}`;
 
   gpsSearchForm.setQuery(sql);
 }

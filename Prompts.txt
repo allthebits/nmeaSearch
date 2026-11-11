@@ -212,3 +212,278 @@ Update the Records count format to use thousands separator
 
 ------------------
 
+Using the new modular structure of the application, Refactor the **GPS Search query interface** at the top of the application to provide a 
+    cleaner, more structured query-building experience.
+
+Preserve all existing search functionality unless specifically changed below. Do not change the existing search-results table design or behavior 
+    except where necessary to support the new Elevation search field. Preserve the existing Query History functionality.
+
+## Primary goals
+
+1. Make the query-building controls easier to understand by grouping related fields.
+2. Remove the current large inline GPS Query SQL textarea.
+3. Remove the **Search** button if one exists in the query form.
+4. Replace the inline SQL display with an **SQL** button that opens the generated SQL in a modal/popup.
+5. Add support for searching by `elevation_feet`.
+6. Preserve Query History.
+7. Preserve all existing SQL-generation behavior for the existing fields.
+8. Keep the interface compact so the search-results table retains as much vertical screen space as possible.
+
+---
+
+# Query Form Layout
+
+Organize the search controls into logical sections.
+
+## WHEN
+
+### Date
+
+Provide:
+
+- Comparator selector
+- Date input
+
+Support appropriate date comparison operators, including:
+
+- =
+- <
+- <=
+- >=
+- >
+
+Example:
+
+Date  
+`[ = ▼ ] [ 2024-06-08 ]`
+
+### Time
+
+Provide:
+
+- Comparator selector
+- Time input
+
+If the current implementation supports time ranges or a Between operator, preserve that behavior.
+
+Example:
+
+Time  
+`[ >= ▼ ] [ 03:30:00 ]`
+
+---
+
+# WHERE
+
+Provide controls for:
+
+### State
+- Comparator
+- State value
+
+### Town
+- Comparator
+- Town value
+
+### County
+- Comparator
+- County value
+
+### Postcode
+- Comparator
+- Postcode value
+
+For text fields, support the existing text-comparison behavior where applicable, such as:
+
+- Equals
+- Not Equals
+- Contains
+- Starts With
+
+Do not remove any currently supported comparison functionality.
+
+Suggested layout:
+
+State                         Town  
+`[ Equals ▼ ] [ Florida ]`    `[ Contains ▼ ] [ Tampa ]`
+
+County                        Postcode  
+`[ Contains ▼ ] [        ]`   `[ Equals ▼ ] [ 33604 ]`
+
+---
+
+# MOVEMENT
+
+## Speed
+
+Preserve the existing speed search functionality.
+
+Provide:
+
+- Comparator
+- Speed value
+
+Example:
+
+Speed  
+`[ >= ▼ ] [ 60.00 ]`
+
+## Elevation
+
+Add a new search control for:
+
+`elevation_feet`
+
+Display the field label as:
+
+**Elevation (ft)**
+
+The permitted comparators must be:
+
+- `<`
+- `<=`
+- `=`
+- `>=`
+- `>`
+
+Example:
+
+Elevation (ft)  
+`[ >= ▼ ] [ 100.00 ]`
+
+The generated SQL for this example should contain:
+
+`elevation_feet >= 100.00`
+
+Do not treat Elevation as a text field.
+
+---
+
+# ADDRESS
+
+Provide controls for appropriate address-related fields, including:
+
+### Road
+- Comparator
+- Value
+
+### Class
+- Comparator
+- Value
+
+### Type
+- Comparator
+- Value
+
+Suggested presentation:
+
+Road                          Class  
+`[ Contains ▼ ] [ I 275 ]`    `[ Equals ▼ ] [ highway ]`
+
+Type  
+`[ Equals ▼ ] [ secondary ]`
+
+---
+
+# More Filters
+
+Keep less commonly used search criteria out of the primary form.
+
+Provide a collapsible:
+
+**More Filters**
+
+section for existing advanced fields that should remain available.
+
+Appropriate candidates include:
+
+- OSM ID
+- OSM Type
+- Extra Tags
+- Latitude
+- Longitude
+- other existing advanced GPS/address criteria
+
+Do not remove existing search capabilities simply because they are moved under More Filters.
+
+---
+
+# Form Actions
+
+At the bottom-right of the query-builder area provide:
+
+**Clear All**
+
+and
+
+**SQL**
+
+Do NOT include a Search button in this area.
+
+The expected layout should resemble:
+
+`[ Clear All ] [ SQL ]`
+
+The existing mechanism that actually executes the search should remain available through its existing application interaction outside of the removed Search button.
+
+---
+
+# SQL Button and Popup
+
+The **SQL** button must generate the SQL corresponding to the currently selected search criteria and open a modal or popup.
+
+Do not permanently consume screen space with the generated SQL.
+
+The popup should be titled:
+
+**Generated SQL**
+
+Inside the popup provide:
+
+1. A large textarea containing the complete generated SQL.
+2. A **Copy SQL** button.
+3. A **Close** button.
+
+Example:
+
+Generated SQL
+
+--------------------------------------------------
+SELECT *
+FROM nmea_enriched_view
+WHERE nmea_date = '2024-06-08'
+  AND nmea_time >= '03:30:00'
+  AND state = 'Florida'
+  AND town ILIKE '%Tampa%'
+  AND speed_mph >= 60.00
+  AND elevation_feet >= 100.00
+LIMIT 200;
+--------------------------------------------------
+
+`[ Copy SQL ] [ Close ]`
+
+The textarea must allow the user to:
+
+- select SQL
+- edit SQL
+- copy SQL manually
+
+The **Copy SQL** button must copy the complete textarea contents to the clipboard.
+
+The popup must not automatically execute the SQL.
+
+---
+
+# Query History
+
+Preserve the current Query History functionality.
+
+Keep Query History visually separated from the filter controls
+
+Implement this in a way that will easily allow me to programmatically switch between the old search form and the new search form    
+    which the modular structure of the application should support.
+
+---------------------------------------------------------------------------------------------------------------------------------------
+
+Find a convenient and conspicuous location to put LIMIT Dropdown, with -1, 100, 500, 1000, 5000, 10000 - include this is the SQL Generation 
+    making sure if -1 is selected do not use LIMIT.  Default to 2000.

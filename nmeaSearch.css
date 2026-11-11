@@ -303,6 +303,167 @@ pre#extraTagsContent {
   overflow: hidden;
 }
 
+.gps-query-builder {
+  margin: 0;
+}
+
+.gps-query-limit-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid #dee2e6;
+  background-color: #f8f9fa;
+}
+
+.gps-query-limit-row .form-select {
+  width: 10rem;
+}
+
+.gps-query-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 0.5rem;
+}
+
+.gps-query-section {
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-right: 1px solid #dee2e6;
+}
+
+.gps-query-section:last-child {
+  border-right: 0;
+}
+
+.gps-query-section-title {
+  margin: 0 0 0.35rem;
+  color: #495057;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.gps-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.5rem;
+}
+
+.gps-query-when .gps-filter-grid,
+.gps-query-movement .gps-filter-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gps-filter {
+  min-width: 0;
+}
+
+.gps-filter-controls {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 0.8fr) minmax(0, 1.2fr);
+  gap: 0.25rem;
+}
+
+.gps-filter-compare,
+.gps-filter-value {
+  min-width: 0;
+}
+
+.gps-more-filters {
+  padding: 0.25rem 0.5rem;
+  border-top: 1px solid #dee2e6;
+}
+
+.gps-more-filters summary {
+  cursor: pointer;
+  color: #495057;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.gps-more-filters .gps-query-section {
+  padding: 0.5rem 0 0;
+  border: 0;
+}
+
+.gps-more-filters .gps-filter-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.gps-query-footer {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #dee2e6;
+}
+
+.gps-query-history-control {
+  flex: 1 1 25rem;
+  min-width: 12rem;
+  max-width: 42rem;
+}
+
+.gps-query-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.gps-generated-sql-textarea {
+  min-height: 45vh;
+  resize: vertical;
+  font-family: var(--bs-font-monospace);
+}
+
+@media (max-width: 1100px) {
+  .gps-query-sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gps-query-section:nth-child(2) {
+    border-right: 0;
+  }
+
+  .gps-query-movement,
+  .gps-query-address {
+    border-top: 1px solid #dee2e6;
+  }
+}
+
+@media (max-width: 650px) {
+  .gps-query-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gps-query-section {
+    padding: 0.4rem 0;
+    border-right: 0;
+    border-bottom: 1px solid #dee2e6;
+  }
+
+  .gps-query-when .gps-filter-grid,
+  .gps-query-movement .gps-filter-grid,
+  .gps-more-filters .gps-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gps-query-footer {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .gps-query-history-control {
+    max-width: none;
+  }
+}
+
 .card-header {
   background-color: #f8f9fa;
   border-bottom: 1px solid rgba(0, 0, 0, 0.125);

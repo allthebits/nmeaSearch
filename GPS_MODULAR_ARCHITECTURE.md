@@ -11,12 +11,29 @@ The GPS Search tab has been refactored into a modular architecture that makes it
 ```
 js/modules/
 ├── gps.js                    # Main orchestration module
-├── gps-search-form.js        # Search form component (replaceable)
+├── gps-search-form.js        # Legacy form implementation (replaceable)
+├── gps-search-form-builder.js # Current structured query builder
+├── gps-query-history.js      # Shared query history component
 └── gps-search-results.js     # Search results component (replaceable)
 
 js/utils/
 └── bootstrap-helper.js       # Bootstrap utility helper
 ```
+
+### Current GPS Query Builder
+
+The active form is `gps-search-form-builder.js`. It groups date/time, location,
+movement, and address filters; keeps advanced criteria under **More Filters**;
+and shows generated SQL in an editable modal. The modal's **Copy SQL** action
+copies the text without executing it. The footer **Search** button remains the
+search execution control, and the results table is unchanged. The **Maximum
+records** selector supports `-1`, `100`, `500`, `1,000`, `2,000`, `5,000`, and
+`10,000`; it defaults to `2,000`, while `-1` omits the SQL `LIMIT` clause.
+
+Query history is provided by `gps-query-history.js` and shared by both form
+implementations. To switch between the current and legacy form, change
+`GPS_SEARCH_FORM_IMPLEMENTATION` in `js/modules/gps.js` from `'builder'` to
+`'legacy'`.
 
 ### Component Responsibilities
 
@@ -39,13 +56,21 @@ js/utils/
 
 **This module should remain mostly stable and only needs updates for new top-level features.**
 
-#### 2. **gps-search-form.js** - Search Form Component (Replaceable)
-- **Purpose**: Encapsulates all search form UI logic and query history management
+#### 2. **gps-search-form-builder.js** - Structured Query Builder
+- **Purpose**: Builds SQL from the current GPS filter controls
+- **Responsibilities**:
+  - Group criteria into WHEN, WHERE, MOVEMENT, ADDRESS, and More Filters
+  - Generate SQL for preview without executing it
+  - Include numeric `elevation_feet` filtering
+  - Use the shared query-history component
+
+#### 3. **gps-search-form.js** - Legacy Search Form (Selectable)
+- **Purpose**: Retains the previous GPS form implementation
 - **Responsibilities**:
   - Initialize form controls and event listeners
-  - Manage query history (save, load, delete, render)
   - Bind form inputs to local storage for persistence
   - Provide API to get/set form values and query text
+  - Use the shared query-history component
   
 - **Key Methods**:
   - `init(onGenerateSQL, onSearch)`: Initialize the form component
@@ -60,7 +85,7 @@ js/utils/
 
 **This component can be completely replaced with an alternative implementation that provides the same API without affecting the main module or results component.**
 
-#### 3. **gps-search-results.js** - Search Results Component (Replaceable)
+#### 4. **gps-search-results.js** - Search Results Component (Replaceable)
 - **Purpose**: Encapsulates all search results display logic, sorting, and pagination
 - **Responsibilities**:
   - Render search results in a table format
@@ -102,10 +127,10 @@ js/utils/
 - Internal implementation details are hidden
 - New implementations can be dropped in with the same API
 
-### 3. **No Breaking Changes**
-- The refactoring maintains 100% backward compatibility
-- All existing functionality is preserved
-- The HTML structure remains unchanged
+### 3. **Preserved Search Behavior**
+- Query history and the footer search action remain available
+- The results table design and behavior are unchanged
+- The query-builder UI changes are intentional
 
 ### 4. **Loose Coupling**
 - Components communicate through the main orchestration module
@@ -118,6 +143,7 @@ js/utils/
 
 ```javascript
 gpsSearchForm.init(onGenerateSQL, onSearch)
+gpsSearchForm.mount(host) → void
 gpsSearchForm.getQuery() → string
 gpsSearchForm.setQuery(query: string) → void
 gpsSearchForm.saveQueryToHistory(query: string) → void
@@ -148,30 +174,11 @@ gpsSearchResults.clear() → void
 
 ## How to Replace a Component
 
-### Example: Replacing the Search Form Component
+### Example: Switching the Search Form Component
 
-1. **Create a new module** with the same interface:
-   ```javascript
-   // js/modules/gps-search-form-custom.js
-   export const gpsSearchFormCustom = {
-     init(onGenerateSQL, onSearch) { /* ... */ },
-     getQuery() { /* ... */ },
-     // ... implement all methods
-   };
-   ```
-
-2. **Update the main module** to use the new implementation:
-   ```javascript
-   // In gps.js
-   import { gpsSearchFormCustom } from './gps-search-form-custom.js';
-   
-   export function initGpsSearch() {
-     gpsSearchFormCustom.init(generateSQL, handleSearch);
-     // ... rest of initialization
-   }
-   ```
-
-3. **No other changes needed** - the rest of the application continues to work
+Set `GPS_SEARCH_FORM_IMPLEMENTATION` in `js/modules/gps.js` to either
+`'builder'` or `'legacy'`. Both implementations are mounted into the same
+form host and expose the query/history methods used by the orchestrator.
 
 ### Example: Replacing the Search Results Component
 
@@ -263,13 +270,13 @@ When creating alternative implementations, ensure:
 
 | File | Type | Purpose |
 |------|------|---------|
-| `js/modules/gps.js` | Modified | Refactored to use modular components |
-| `js/modules/gps-search-form.js` | New | Modular search form component |
-| `js/modules/gps-search-results.js` | New | Modular search results component |
-| `js/utils/bootstrap-helper.js` | New | Bootstrap utility helper |
-| `nmeaSearch.html` | Unchanged | No HTML modifications |
-| `js/main.js` | Unchanged | No changes needed |
-| All other files | Unchanged | No changes needed |
+| `js/modules/gps.js` | Modified | Selects the form and orchestrates search |
+| `js/modules/gps-search-form-builder.js` | Current | Structured GPS query builder |
+| `js/modules/gps-search-form.js` | Legacy | Previous form implementation |
+| `js/modules/gps-query-history.js` | Shared | Query history persistence and controls |
+| `js/modules/gps-search-results.js` | Stable | Results rendering, sorting, and pagination |
+| `nmeaSearch.html` | Modified | Form host, actions, and legacy template |
+| `nmeaSearch.css` | Modified | Compact query-builder layout |
 
 ## Example: Complete Component Replacement Workflow
 

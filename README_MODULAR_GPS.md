@@ -4,7 +4,7 @@
 
 The GPS Search tab has been successfully refactored into a modular architecture. The search form and search results display are now independent components that can be swapped out or replaced without affecting the rest of the application.
 
-**Status**: ✅ Complete | **Compatibility**: ✅ 100% Backward Compatible | **Breaking Changes**: ❌ None
+**Status**: ✅ Complete | **Results Table**: ✅ Preserved | **Search History**: ✅ Preserved
 
 ## 🎯 Requirements Met
 
@@ -22,6 +22,8 @@ From `Prompts.txt`:
 ```
 js/modules/
 ├── gps-search-form.js              # ⭐ NEW: Search form component
+├── gps-search-form-builder.js      # Structured GPS query builder
+├── gps-query-history.js            # Shared query history
 ├── gps-search-results.js           # ⭐ NEW: Results display component  
 ├── gps-search-form-example.js      # 📚 Example: Alternative form impl.
 └── gps-search-results-example.js   # 📚 Example: Alternative results impl.
@@ -35,22 +37,34 @@ ROOT:
 └── README_MODULAR_GPS.md           # 📚 This file
 ```
 
-### Modified Files (1)
+### Modified Files (3)
 ```
 js/modules/
 └── gps.js                          # Refactored to orchestrate components
+nmeaSearch.html                     # Modular form host and shared actions
+nmeaSearch.css                      # Compact builder layout
 ```
 
 ### Unchanged Files
-✅ nmeaSearch.html  
 ✅ nmeaSearch.js  
-✅ nmeaSearch.css  
 ✅ js/main.js  
 ✅ All services  
 ✅ All utilities (except new bootstrap-helper.js)  
 ✅ Dockerfile & config  
 
 ## 🏗️ Architecture
+
+The structured form in `gps-search-form-builder.js` is active by default. It
+groups the WHEN, WHERE, MOVEMENT, and ADDRESS filters, supports
+`elevation_feet`, and places advanced criteria under **More Filters**. The
+**SQL** button opens an editable, copyable preview; it does not execute the
+query. The existing footer **Search** button still runs the search.
+The **Maximum records** selector defaults to 2,000 and offers 100, 500, 1,000,
+5,000, and 10,000; choosing **No limit** (`-1`) omits `LIMIT` from generated SQL.
+
+To select the old form instead, change `GPS_SEARCH_FORM_IMPLEMENTATION` in
+`js/modules/gps.js` from `'builder'` to `'legacy'`. Both forms share
+`gps-query-history.js` and the same orchestration interface.
 
 ### Before: Monolithic
 ```
@@ -124,13 +138,9 @@ export const gpsSearchFormCustom = {
 }
 ```
 
-**Option B**: Update one line in gps.js
+**Option B**: Select the implementation in gps.js
 ```javascript
-// OLD:
-import { gpsSearchForm } from './gps-search-form.js';
-
-// NEW:
-import { gpsSearchFormCustom as gpsSearchForm } from './gps-search-form-custom.js';
+const GPS_SEARCH_FORM_IMPLEMENTATION = 'builder'; // or 'legacy'
 ```
 
 **Done!** - The new form is now used. Everything else works unchanged.

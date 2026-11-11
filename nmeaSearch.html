@@ -111,6 +111,35 @@
                 </div>
                 <div id="gps-form-body" class="gps-form-body">
                 <div class="card-body p-3">
+                  <div class="gps-query-limit-row">
+                    <label class="form-label small fw-bold mb-0" for="gps-query-limit">Maximum records</label>
+                    <select class="form-select form-select-sm" id="gps-query-limit" aria-label="Maximum records">
+                      <option value="-1">No limit</option>
+                      <option value="100">100</option>
+                      <option value="500">500</option>
+                      <option value="1000">1,000</option>
+                      <option value="2000" selected>2,000 (default)</option>
+                      <option value="5000">5,000</option>
+                      <option value="10000">10,000</option>
+                    </select>
+                  </div>
+                  <div id="gps-search-form-host"></div>
+                  <div class="gps-query-footer">
+                    <div class="gps-query-history-control">
+                      <label for="gps-query-history" class="form-label small fw-bold mb-1">Query History</label>
+                      <div class="d-flex gap-2">
+                        <select id="gps-query-history" class="form-select form-select-sm" aria-label="GPS query history">
+                          <option value="">Select a saved query</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" id="delete-gps-query-history" disabled>Delete Selected</button>
+                      </div>
+                    </div>
+                    <div class="gps-query-actions">
+                      <button type="button" class="btn btn-outline-secondary btn-sm" id="gps-clear-all-button">Clear All</button>
+                      <button type="button" class="btn btn-primary btn-sm" id="gps-sql-button">SQL</button>
+                    </div>
+                  </div>
+                  <template id="gps-legacy-form-template">
           
 <form id="nmea-search-form" class="container-fluid">
 
@@ -197,37 +226,21 @@
                placeholder="0.00">
       </div>
 
-      <div class="d-flex align-items-center">
-        <button type="button" class="btn btn-primary btn-sm" id="gps-sql-button">Generate SQL</button>
-      </div>
     </div>
 
 
   </div>
 
-  <!-- Full-width GPS Query textarea -->
   <div class="row mt-3">
-    <div class="col-12 d-flex align-items-start gap-2">
-      <label for="gps_query" class="form-label small fw-bold me-2 mb-0">GPS Query</label>
-      <textarea id="gps_query" class="form-control form-control-sm"
-                style="min-width: 0;"
-                rows="3"
-                placeholder="Enter GPS SQL query or parameters here..."></textarea>
-      <div class="gps-query-history-control">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-          <label for="gps-query-history" class="form-label small fw-bold mb-0">Query History</label>
-          <button type="button" class="btn btn-outline-danger btn-sm" id="delete-gps-query-history" disabled>Delete Selected</button>
-        </div>
-        <select id="gps-query-history" class="form-select form-select-sm" aria-label="GPS query history">
-          <option value="">Select a saved query</option>
-        </select>
-      </div>
+    <div class="col-12">
+      <label for="gps_query" class="form-label small fw-bold">GPS Query</label>
+      <textarea id="gps_query" class="form-control form-control-sm" rows="3" placeholder="Enter GPS SQL query or parameters here..."></textarea>
     </div>
   </div>
 
 </form>
+                  </template>
                 </div>
-              </div>
               </div>
               <!-- END Row : NMEA Search Fields -->
               <!-- END CARD GPS Search Body -->
