@@ -102,7 +102,14 @@
           
               <!-- CARD GPS Search Body Start-->
               <!-- Row : NMEA Search Fields -->
-              <div class="card shadow-sm mb-3">
+              <div id="gps-form-card" class="card shadow-sm mb-3 gps-form-card">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                  <span class="fw-bold">GPS Search Filters</span>
+                  <button id="gps-form-toggle" class="btn btn-sm btn-outline-secondary" type="button" aria-expanded="true" aria-controls="gps-form-body" aria-label="Collapse search form" title="Collapse search form">
+                    <span aria-hidden="true">▲</span>
+                  </button>
+                </div>
+                <div id="gps-form-body" class="gps-form-body">
                 <div class="card-body p-3">
           
 <form id="nmea-search-form" class="container-fluid">
@@ -219,11 +226,8 @@
   </div>
 
 </form>
-
-
-
-
                 </div>
+              </div>
               </div>
               <!-- END Row : NMEA Search Fields -->
               <!-- END CARD GPS Search Body -->

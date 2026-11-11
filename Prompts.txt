@@ -181,3 +181,17 @@ Equals, Like - use the correct value in the DDLB to help contruct a SQL statemen
 
 Add a new DDLB control in the Speed group to be used to query SQL data :
 <=, =. >=  - use the correct value in the DDLB to help contruct a SQL statement from it
+
+---------------
+
+On the GPS Search tab, the search form and the search results areas must be modular so they can be replaced without affecting anything else in 
+    terms of code on the page. Do not break or remove existing functionality.
+
+Make the search form area expandible and collapsible, alowing the serch results area make use of the additional real estate when the 
+    search form collapses. Also, when the search button is clicked, make the search are collapse.
+    If you add documentation, Use exactly 1 cycle to create documentation.
+
+The search form area is supposed to be expandible collapsible and is not. Also when search is clicked, it does not collapse the search area.
+
+When searching the search form collapses too much and prevents clicking the expand button 
+

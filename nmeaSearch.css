@@ -267,3 +267,45 @@ pre#extraTagsContent {
   border-left: 4px solid #007bff;
   padding: 10px;
 }
+
+/* GPS Search Form Collapse/Expand */
+.gps-form-card {
+  flex: 0 0 auto;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+#gps-form-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  transition: transform 0.3s ease;
+  padding: 0.25rem 0.5rem;
+  min-width: 40px;
+}
+
+#gps-form-toggle.collapsed {
+  transform: rotate(180deg);
+}
+
+.gps-form-body {
+  transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.3s ease;
+  max-height: 1000px;
+  overflow: hidden;
+  opacity: 1;
+}
+
+.gps-form-body.collapsed {
+  max-height: 0;
+  padding: 0 !important;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.card-header {
+  background-color: #f8f9fa;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+  padding: 0.75rem 1rem;
+  cursor: default;
+}
