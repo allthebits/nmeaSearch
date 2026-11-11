@@ -167,11 +167,8 @@ function renderResults(results) {
   if (!container) return;
 
   // --- NEW: Update records count ---
-  const recordsSpan = document.getElementById('stat-records-count');
-  if (recordsSpan) {
-    const count = Array.isArray(results) ? results.length : 0;
-    recordsSpan.textContent = count;
-  }
+  const count = Array.isArray(results) ? results.length : 0;
+  domUtils.setRecordCount(count);
 
   if (!results || results.length === 0) {
     container.innerHTML = '';

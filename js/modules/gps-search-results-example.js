@@ -50,11 +50,11 @@ export const gpsSearchResultsCards = {
     if (!container) return;
 
     if (!results || results.count < 1) {
-      this.renderEmpty(container);
+      this.renderEmpty(container, results?.TotalRecordCount ?? results?.count ?? 0);
       return;
     }
 
-    domUtils.setText('stat-records-count', '' + results.count);
+    domUtils.setRecordCount(results.count, results.TotalRecordCount ?? results.count);
 
     this.currentResults = results;
     this.currentPage = 1;
@@ -65,8 +65,8 @@ export const gpsSearchResultsCards = {
   /**
    * Render empty state
    */
-  renderEmpty(container) {
-    domUtils.setText('stat-records-count', '0');
+  renderEmpty(container, totalRecordCount = 0) {
+    domUtils.setRecordCount(0, totalRecordCount);
     container.innerHTML = `
       <div class="col-12">
         <div class="alert alert-info" role="alert">

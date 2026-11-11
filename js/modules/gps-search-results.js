@@ -41,12 +41,12 @@ export const gpsSearchResults = {
 
     if (!results || results.count < 1) {
       this.currentPage = 1;
-      this.renderEmpty(tbody);
+      this.renderEmpty(tbody, results?.TotalRecordCount ?? results?.count ?? 0);
       this.updatePagination(0);
       return;
     }
 
-    domUtils.setText('stat-records-count', '' + results.count);
+    domUtils.setRecordCount(results.count, results.TotalRecordCount ?? results.count);
 
     this.currentResults = results;
     const sortedResults = this.getSortedResults(results.rows);
@@ -67,8 +67,8 @@ export const gpsSearchResults = {
    * Render empty results state
    * @param {HTMLTableSectionElement} tbody - Table body element
    */
-  renderEmpty(tbody) {
-    domUtils.setText('stat-records-count', '0');
+  renderEmpty(tbody, totalRecordCount = 0) {
+    domUtils.setRecordCount(0, totalRecordCount);
 
     const row = document.createElement('tr');
     const cell = document.createElement('td');

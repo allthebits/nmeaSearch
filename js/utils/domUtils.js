@@ -24,6 +24,11 @@ export const domUtils = {
     if (el) el.textContent = text;
   },
 
+  setRecordCount: (count, totalCount = count) => {
+    const el = document.getElementById('stat-records-count');
+    if (el) el.textContent = `${count} of ${totalCount}`;
+  },
+
   /**
    * Clears an element's content
    * @param {string} id 

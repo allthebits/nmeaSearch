@@ -195,3 +195,16 @@ The search form area is supposed to be expandible collapsible and is not. Also w
 
 When searching the search form collapses too much and prevents clicking the expand button 
 
+------------------
+
+In the status area, change the records count from records: xxxx to Records: xxxx of yyyy
+    The new yyyy will be the TotalRecordCount of the query
+
+
+When searching, do the following:
+    1. Create a new search changing SELECT * to SELECT COUNT(*) and remove LIMIT XXXX - execute this search and get the count value. Execute this search FIRST
+        Populate TotalRecordCount with this value
+    2. Execute the search as normal, be sure to not overwrite the value in TotalRecordCount
+
+------------------
+

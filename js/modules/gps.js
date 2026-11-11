@@ -49,6 +49,8 @@ export function initGpsSearch() {
 async function handleSearch() {
   // Collapse immediately so the results area has more room while the search runs.
   gpsFormCollapse.forceCollapse();
+  document.querySelectorAll('#gps-search-results-container .gps-search-error')
+    .forEach(error => error.remove());
 
   try {
     logger.info('GPS search submission initiated');
@@ -59,14 +61,62 @@ async function handleSearch() {
     gpsSearchForm.saveQueryToHistory(sql);
     logger.debug('GPS Search configuration collected', { sqlhost, sql });
 
-    const results = await apiService.searchGpsDatabase(sqlhost, sql);
+    const countSql = createCountQuery(sql);
+    const countResults = await apiService.searchGpsDatabase(sqlhost, countSql);
+    if (countResults?.error) {
+      throw new Error(`GPS count query failed: ${countResults.error.text}`);
+    }
 
-    gpsSearchResults.render(results);
+    const totalRecordCount = getTotalRecordCount(countResults);
+    const searchResults = await apiService.searchGpsDatabase(sqlhost, sql);
+    if (searchResults?.error) {
+      throw new Error(`GPS search query failed: ${searchResults.error.text}`);
+    }
+    if (!searchResults || !Array.isArray(searchResults.rows)) {
+      throw new Error('GPS search response did not contain a rows array');
+    }
+
+    gpsSearchResults.render({
+      ...searchResults,
+      TotalRecordCount: totalRecordCount
+    });
 
   } catch (error) {
     logger.error('GPS search failed', error);
     showError('GPS Search failed. Please check your connection and configuration.');
   }
+}
+
+function createCountQuery(sql) {
+  const query = sql.trim().replace(/;\s*$/, '');
+  const queryWithoutLimit = query.replace(
+    /\s+(?:LIMIT\s+\d+(?:\s+OFFSET\s+\d+)?|OFFSET\s+\d+(?:\s+LIMIT\s+\d+)?)\s*$/i,
+    ''
+  );
+  const selectAllPattern = /^\s*SELECT\s+\*\s+FROM\b/i;
+
+  if (selectAllPattern.test(queryWithoutLimit)) {
+    return queryWithoutLimit.replace(
+      /^\s*SELECT\s+\*/i,
+      'SELECT COUNT(*) AS "TotalRecordCount"'
+    );
+  }
+
+  return `SELECT COUNT(*) AS "TotalRecordCount" FROM (${queryWithoutLimit}) AS gps_search_count`;
+}
+
+function getTotalRecordCount(countResults) {
+  const countRow = countResults?.rows?.[0];
+  const countValue = countRow?.TotalRecordCount
+    ?? countRow?.totalrecordcount
+    ?? countRow?.count;
+  const countText = String(countValue ?? '').trim();
+
+  if (!/^\d+$/.test(countText)) {
+    throw new Error('GPS count query response did not contain a valid TotalRecordCount');
+  }
+
+  return countText;
 }
 
 /**
@@ -183,15 +233,18 @@ function showGpsPopup(message) {
  * Show error message
  */
 function showError(message) {
-  const container = document.getElementById('search-results-container');
+  const container = document.getElementById('gps-search-results-container');
   if (container) {
-    container.innerHTML = `
-      <div class="col-12">
-        <div class="alert alert-danger mt-3" role="alert">
-          ${message}
-        </div>
-      </div>
-    `;
+    const errorColumn = document.createElement('div');
+    errorColumn.className = 'col-12 gps-search-error';
+
+    const alert = document.createElement('div');
+    alert.className = 'alert alert-danger mt-3';
+    alert.setAttribute('role', 'alert');
+    alert.textContent = message;
+
+    errorColumn.appendChild(alert);
+    container.prepend(errorColumn);
   }
 }
 
