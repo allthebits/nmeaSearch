@@ -3,6 +3,8 @@
 /**
  * Shared DOM manipulation helpers to keep feature modules clean.
  */
+const recordCountFormatter = new Intl.NumberFormat('en-US');
+
 export const domUtils = {
   /**
    * Gets value from a specific input field by ID
@@ -26,7 +28,9 @@ export const domUtils = {
 
   setRecordCount: (count, totalCount = count) => {
     const el = document.getElementById('stat-records-count');
-    if (el) el.textContent = `${count} of ${totalCount}`;
+    if (el) {
+      el.textContent = `${recordCountFormatter.format(BigInt(count))} of ${recordCountFormatter.format(BigInt(totalCount))}`;
+    }
   },
 
   /**

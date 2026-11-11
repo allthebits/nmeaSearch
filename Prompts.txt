@@ -208,3 +208,7 @@ When searching, do the following:
 
 ------------------
 
+Update the Records count format to use thousands separator
+
+------------------
+
