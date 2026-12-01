@@ -73,3 +73,51 @@ test('ignores blank rows but rejects a value without a key', () => {
   setForm([{ key: '', mode: 'equals', value: 'yes' }]);
   assert.throws(() => builder.generateSQL(), /Enter a key/);
 });
+
+test('generates latitude-only and longitude-only GPS conditions', () => {
+  setForm([], { 'gps-latitude-longitude': '44.289844', 'gps-meters-within': '', 'gps-query-limit': '-1' });
+  assert.equal(builder.generateSQL(),
+    'SELECT * FROM nmea_enriched_view\nWHERE latitude = 44.289844');
+
+  setForm([], { 'gps-latitude-longitude': ',-71.273251', 'gps-meters-within': '', 'gps-query-limit': '-1' });
+  assert.equal(builder.generateSQL(),
+    'SELECT * FROM nmea_enriched_view\nWHERE longitude = -71.273251');
+});
+
+test('generates both-coordinate and proximity GPS conditions', () => {
+  setForm([], {
+    'gps-latitude-longitude': '44.289844, -71.273251',
+    'gps-meters-within': '',
+    'gps-query-limit': '-1'
+  });
+  assert.equal(builder.generateSQL(), [
+    'SELECT * FROM nmea_enriched_view',
+    'WHERE latitude = 44.289844',
+    '  AND longitude = -71.273251'
+  ].join('\n'));
+
+  setForm([], {
+    'gps-latitude-longitude': '44.289844, -71.273251',
+    'gps-meters-within': '1000',
+    'gps-query-limit': '-1'
+  });
+  assert.equal(builder.generateSQL(),
+    'SELECT * FROM nmea_enriched_view\nWHERE ST_DWithin(geom::geography, ST_SetSRID(ST_MakePoint(-71.273251, 44.289844), 4326)::geography, 1000)');
+});
+
+test('meters does not activate for one coordinate or require both coordinates', () => {
+  setForm([], { 'gps-latitude-longitude': '44.289844', 'gps-meters-within': '1000', 'gps-query-limit': '-1' });
+  assert.equal(builder.generateSQL(),
+    'SELECT * FROM nmea_enriched_view\nWHERE latitude = 44.289844');
+
+  setForm([], { 'gps-latitude-longitude': '', 'gps-meters-within': '1000', 'gps-query-limit': '-1' });
+  assert.throws(() => builder.generateSQL(), /Meters within requires both latitude and longitude/);
+});
+
+test('rejects invalid meters and malformed GPS input', () => {
+  setForm([], { 'gps-latitude-longitude': '44.289844, -71.273251', 'gps-meters-within': '-100', 'gps-query-limit': '-1' });
+  assert.throws(() => builder.generateSQL(), /positive whole number/);
+
+  setForm([], { 'gps-latitude-longitude': '91, -71', 'gps-meters-within': '', 'gps-query-limit': '-1' });
+  assert.throws(() => builder.generateSQL(), /Invalid Latitude \/ Longitude/);
+});

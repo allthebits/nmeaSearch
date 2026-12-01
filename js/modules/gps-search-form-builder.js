@@ -2,6 +2,7 @@ import { logger } from '../utils/logger.js';
 import { localStorageService } from '../services/localStorageService.js';
 import { bootstrap } from '../utils/bootstrap-helper.js';
 import { gpsQueryHistory } from './gps-query-history.js';
+import { normalizeCoordinateInput } from '../utils/gpsUtils.js';
 
 const DATE_OPERATORS = [
   ['eq', '='],
@@ -47,8 +48,11 @@ const FILTERS = {
   longitude: { label: 'Longitude', field: 'longitude', inputId: 'gps-longitude', compareId: 'gps-longitude-compare', type: 'number', group: 'more' }
 };
 
-const FORM_INPUT_IDS = Object.values(FILTERS)
-  .flatMap(filter => [filter.inputId, filter.compareId]);
+const FORM_INPUT_IDS = [
+  ...Object.values(FILTERS).flatMap(filter => [filter.inputId, filter.compareId]),
+  'gps-latitude-longitude',
+  'gps-meters-within'
+];
 const EXTRA_TAGS_STORAGE_KEY = 'gps.extraTags';
 
 function renderComparator(filter) {
@@ -124,6 +128,26 @@ export const gpsSearchFormBuilder = {
             <button type="button" class="btn btn-outline-secondary btn-sm mt-1 gps-add-extra-tag">Add tag condition</button>
           </section>
         </details>
+        <details class="gps-filter-section gps-more-filters mt-2">
+          <summary>GPS Filters</summary>
+          <section class="gps-query-section gps-coordinate-section">
+            <h3 class="gps-query-section-title">COORDINATES</h3>
+            <div class="gps-filter-grid gps-coordinate-grid">
+              <div class="gps-filter">
+                <label class="form-label small mb-1" for="gps-latitude-longitude">Latitude / Longitude</label>
+                <input class="form-control form-control-sm gps-filter-value" id="gps-latitude-longitude"
+                  type="text" maxlength="40" placeholder="44.289844, -71.273251"
+                  aria-label="Latitude and longitude">
+              </div>
+              <div class="gps-filter">
+                <label class="form-label small mb-1" for="gps-meters-within">Meters within</label>
+                <input class="form-control form-control-sm gps-filter-value" id="gps-meters-within"
+                  type="text" maxlength="6" inputmode="numeric" title="Number of Meters within the latitude and longitude"
+                  aria-label="Meters within the latitude and longitude">
+              </div>
+            </div>
+          </section>
+        </details>
       </form>
     `;
     this.form = host.querySelector('#gps-query-builder-form');
@@ -136,6 +160,18 @@ export const gpsSearchFormBuilder = {
     this.migrateLegacyLocationComparator();
     localStorageService.bindInputs('gps', ['gps-query-limit']);
     localStorageService.bindInputs('gps', FORM_INPUT_IDS);
+    document.getElementById('gps-latitude-longitude')
+      ?.addEventListener('blur', event => {
+        const input = event.target;
+        if (!input.value.trim()) return;
+        try {
+          input.value = normalizeCoordinateInput(input.value).normalized;
+          this.clearQueryOverride();
+        } catch (error) {
+          logger.error('Unable to parse GPS coordinate input', error);
+          this.showModalMessage(error.message);
+        }
+      });
     this.restoreExtraTags();
     this.form.querySelector('.gps-add-extra-tag').addEventListener('click', () => {
       this.addExtraTag();
@@ -292,10 +328,38 @@ export const gpsSearchFormBuilder = {
 
   generateSQL() {
     const conditions = [];
+    const combinedCoordinateInput = document.getElementById('gps-latitude-longitude')?.value.trim() ?? '';
+    let combinedCoordinates = null;
+
+    if (combinedCoordinateInput) {
+      try {
+        combinedCoordinates = normalizeCoordinateInput(combinedCoordinateInput);
+      } catch (error) {
+        throw new Error(`Invalid Latitude / Longitude: ${error.message}`);
+      }
+    }
+
+    const metersInput = document.getElementById('gps-meters-within')?.value.trim() ?? '';
+    let meters = null;
+    if (metersInput) {
+      if (!/^[1-9]\d*$/.test(metersInput)) {
+        throw new Error('Meters within must be a positive whole number');
+      }
+      meters = Number(metersInput);
+      if (!Number.isSafeInteger(meters)) {
+        throw new Error('Meters within must be a positive whole number');
+      }
+    }
+
+    let standaloneCoordinateUsed = false;
 
     for (const filter of Object.values(FILTERS)) {
       const value = document.getElementById(filter.inputId)?.value.trim();
       if (!value) continue;
+      if (combinedCoordinates && (filter.inputId === 'gps-latitude' || filter.inputId === 'gps-longitude')) continue;
+      if (filter.inputId === 'gps-latitude' || filter.inputId === 'gps-longitude') {
+        standaloneCoordinateUsed = true;
+      }
 
       const operator = document.getElementById(filter.compareId)?.value ?? 'eq';
       if (filter.type === 'text' || filter.type === 'state') {
@@ -308,6 +372,12 @@ export const gpsSearchFormBuilder = {
       } else {
         conditions.push(`${filter.field} ${this.getSqlOperator(operator)} '${this.escapeSqlText(value)}'`);
       }
+    }
+
+    if (meters !== null &&
+        !standaloneCoordinateUsed &&
+        !combinedCoordinates) {
+      throw new Error('Meters within requires both latitude and longitude');
     }
 
     for (const tag of this.getExtraTags()) {
@@ -324,6 +394,23 @@ export const gpsSearchFormBuilder = {
         conditions.push(`extratags @> ${this.sqlEscapeString(JSON.stringify({ [key]: tag.value }))}`);
       } else {
         throw new Error(`Unsupported extra tag condition: ${tag.mode}`);
+      }
+    }
+
+    if (combinedCoordinates) {
+      if (combinedCoordinates.latitude !== null && combinedCoordinates.longitude !== null) {
+        if (meters !== null) {
+          conditions.push(
+            `ST_DWithin(geom::geography, ST_SetSRID(ST_MakePoint(${combinedCoordinates.longitude}, ${combinedCoordinates.latitude}), 4326)::geography, ${meters})`
+          );
+        } else {
+          conditions.push(`latitude = ${combinedCoordinates.latitude}`);
+          conditions.push(`longitude = ${combinedCoordinates.longitude}`);
+        }
+      } else if (combinedCoordinates.latitude !== null) {
+        conditions.push(`latitude = ${combinedCoordinates.latitude}`);
+      } else if (combinedCoordinates.longitude !== null) {
+        conditions.push(`longitude = ${combinedCoordinates.longitude}`);
       }
     }
 

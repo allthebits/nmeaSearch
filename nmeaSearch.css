@@ -402,6 +402,14 @@ pre#extraTagsContent {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
+.gps-more-filters .gps-coordinate-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gps-coordinate-section {
+  padding-bottom: 0.25rem;
+}
+
 .gps-extra-tags-list {
   display: grid;
   gap: 0.35rem;
@@ -476,7 +484,8 @@ pre#extraTagsContent {
 
   .gps-query-when .gps-filter-grid,
   .gps-query-movement .gps-filter-grid,
-  .gps-more-filters .gps-filter-grid {
+  .gps-more-filters .gps-filter-grid,
+  .gps-coordinate-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

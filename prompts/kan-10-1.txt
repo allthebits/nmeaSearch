@@ -1,514 +1,533 @@
-# IMPLEMENTATION SPECIFICATION: GPS Coordinate Search Filters
+IMPLEMENTATION SPECIFICATION: GPS COORDINATE FILTERS
+
+## 1. Project and Source-of-Truth Context
+
+Before changing code:
+
+1. Read `AGENTS.md` completely and follow every applicable instruction in it.
+2. Use the browser application in this repository; it is not a server-rendered or framework-based application.
+3. Use native ES modules and the existing modular architecture.
+4. The active GPS search form implementation is the builder selected in `js/modules/gps.js`:
+   - `gpsSearchFormBuilder` is active by default.
+   - `gpsSearchForm` is a replaceable modular component.
+   - Do not add GPS filter logic to `nmeaSearch.js` or directly into the results component.
+5. The current GPS form is mounted in `nmeaSearch.html` at `#gps-search-form-host`.
+6. Query construction is owned by `gpsSearchFormBuilder.generateSQL()` in
+   `js/modules/gps-search-form-builder.js`.
+7. Existing reusable GPS conversion code is in `js/utils/gpsUtils.js`.
+8. Existing GPS form tests are in `tests/gps-search-form-builder.test.mjs`.
+9. The application has no `package.json`; use Node's built-in test runner.
 
-## 1. Implementation Requirements
+Preserve existing GPS Search behavior unless this specification explicitly changes it.
 
-Before making any changes:
+## 2. Objective
 
-1. Read `AGENTS.md` completely.
-2. Follow all instructions, conventions, architectural requirements, testing requirements, and checklists defined in `AGENTS.md`.
-3. Treat all applicable requirements from `AGENTS.md` as part of this specification.
-4. Inspect the existing implementation before adding new code.
-5. Reuse existing utilities, components, validation mechanisms, SQL-generation mechanisms, and application patterns wherever appropriate.
-6. Do not duplicate functionality that already exists.
-7. Preserve all existing GPS Search behavior unless this specification explicitly changes it.
+Extend the GPS Search tab with an expandable **GPS Filters** section below
+**More Filters**. The section must support:
+
+- latitude-only searches;
+- longitude-only searches;
+- latitude-and-longitude searches;
+- latitude, longitude, and distance searches;
+- automatic normalization of Decimal Degrees, DMS, and NMEA/DMM coordinate input;
+- future GPS filters without redesigning the form.
+
+Do not replace or bypass the existing modular form, query-history, query-preview,
+result, or collapse behavior.
 
----
+## 3. Existing Implementation to Reuse
 
-# 2. Objective
+Before writing new code, inspect:
 
-Extend the **GPS Search** tab with a new expandable **GPS Filters** section supporting:
+- `nmeaSearch.html`
+- `nmeaSearch.css`
+- `js/modules/gps.js`
+- `js/modules/gps-search-form-builder.js`
+- `js/modules/gps-search-form.js`
+- `js/modules/gps-query-history.js`
+- `js/utils/gpsUtils.js`
+- `js/modules/gps-search-results.js`
+- `tests/gps-search-form-builder.test.mjs`
 
-- Latitude-only searches
-- Longitude-only searches
-- Latitude + longitude searches
-- Geographic proximity searches using latitude + longitude + distance
-- Automatic parsing and normalization of commonly encountered GPS coordinate formats
+Reuse existing patterns for:
 
-The design must allow additional GPS-specific filters to be added to this section in the future.
+- `<details>/<summary>` expansion;
+- `.gps-query-section` and `.gps-filter-grid` layout;
+- local-storage binding;
+- form reset and clear behavior;
+- SQL escape helpers;
+- query history;
+- validation error display;
+- the SQL preview and search submission paths;
+- the existing `nmea_enriched_view` query target.
 
----
+Do not duplicate `More Filters` markup or state handling if it can be extended
+with shared rendering and layout helpers.
 
-# 3. GPS Filters Section
+## 4. GPS Filters Placement
 
-Replicate the existing behavior and presentation pattern used by **More Filters**.
+In `gpsSearchFormBuilder.mount()`:
 
-Create a new section immediately below **More Filters** named:
+1. Preserve `More Filters` and all of its current controls and extra-tag behavior.
+2. Immediately below `More Filters`, add an expandable section with the exact
+   label:
 
-**GPS Filters**
+   `GPS Filters`
 
-Follow the existing More Filters implementation for applicable:
+3. Organize GPS controls in an existing-style `.gps-query-section` and
+   `.gps-filter-grid`.
+4. Use `details`/`summary` so expansion state follows the existing interaction
+   pattern.
+5. Add enough structure that future controls can be inserted into the grid
+   without changing the surrounding layout.
 
-- expand/collapse behavior
-- styling
-- spacing
-- state handling
-- control layout
-- interaction patterns
+The current standalone Latitude and Longitude controls in
+`ADVANCED FILTERS` already exist in `FILTERS`. Before removing or changing them:
 
-Reuse existing components or abstractions where practical rather than duplicating the More Filters implementation.
+- preserve them as independent advanced filters unless the new combined control
+  clearly replaces them;
+- do not generate duplicate or contradictory latitude/longitude conditions;
+- if they are replaced, remove both from the advanced section and migrate no
+  persisted values implicitly; document the behavior change;
+- do not change unrelated advanced filters.
 
-Organize the GPS Filters content so additional GPS-related controls can be added later without requiring a redesign.
+The smallest coherent implementation is preferred.
 
----
+## 5. Coordinate Input Control
 
-# 4. Latitude / Longitude Control
+Add one text field in GPS Filters representing latitude and longitude together.
 
-Add one text field representing both Latitude and Longitude.
+- label: `Latitude / Longitude`
+- stable DOM ID: `gps-latitude-longitude`
+- use `type="text"`
+- bind it to local storage using the existing local-storage mechanism
+- add an accessible label and an appropriate placeholder
+- clear or normalize only after successful parsing
 
-The field must support:
+The original 22-character maximum must not be applied unconditionally. Before
+setting `maxlength`, verify that every required input below fits:
 
-1. Latitude only
-2. Longitude only
-3. Latitude and longitude
+- `44.289844, -71.273251`
+- `27°46'03.4"N 82°38'25.1"W`
+- `4257.8828,N,7051.6060,W`
 
-The original requested maximum length is **22 characters**.
+Use 22 characters only if it demonstrably supports all of them. Otherwise use
+the smallest practical maximum that does and document the chosen value and reason
+in code or nearby documentation.
 
-Before blindly applying `maxlength=22`, verify that all coordinate representations required by this specification can actually be entered. If 22 characters prevents one of the explicitly supported coordinate formats from being entered, use the minimum practical maximum length that supports all required formats and document the reason in the implementation.
+## 6. Meters Within Control
 
----
+Add a second text control in GPS Filters:
 
-# 5. Supported Coordinate Formats
+- label: `Meters within`
+- stable DOM ID: `gps-meters-within`
+- exact help text: `Number of Meters within the latitude and longitude`
+- use `title` or an existing Bootstrap tooltip/hover-help mechanism
+- maximum length: 6 only if validation guarantees that every accepted positive
+  whole number remains representable
+- accept positive whole numbers only
+- reject negatives, decimals, alphabetic text, signs, or whitespace-only values
+- bind it to local storage
 
-The coordinate parser must recognize, at minimum, the following three input styles.
+Validation must use the existing form error mechanism and must not silently
+normalize a value into a valid distance.
 
-## 5.1 Decimal Degrees (DD)
+## 7. Supported Coordinate Formats
 
-Example:
+The reusable parser in `js/utils/gpsUtils.js` must recognize at minimum:
 
-**44.289844, -71.273251**
+### 7.1 Decimal Degrees
 
-Normalized result:
+Input:
 
-**44.289844, -71.273251**
+`44.289844, -71.273251`
 
----
+Normalized output:
 
-## 5.2 Degrees, Minutes and Seconds (DMS)
+`44.289844, -71.273251`
 
-Example:
+The parser must also support one Decimal Degree value:
 
-**27°46'03.4"N 82°38'25.1"W**
+- `44.289844` as latitude only;
+- `,-71.273251` as longitude only.
 
-The parser must recognize hemisphere designators:
+### 7.2 Degrees, Minutes, Seconds
 
-- N
-- S
-- E
-- W
+Input:
 
-DMS coordinates must be converted automatically to Decimal Degrees.
+`27°46'03.4"N 82°38'25.1"W`
 
-The normalized value written back to the field must contain Decimal Degrees.
+Normalize to:
 
----
+`27.76761111, -82.64030556`
 
-## 5.3 Degrees and Decimal Minutes / GPS-NMEA Style
+Recognize `N`, `S`, `E`, and `W` case-insensitively.
 
-Example:
+### 7.3 Degrees and Decimal Minutes / NMEA-DMM
 
-**4257.8828,N,7051.6060,W**
+Input:
 
-Interpret this as:
+`4257.8828,N,7051.6060,W`
 
-- Latitude: 42 degrees, 57.8828 minutes North
-- Longitude: 70 degrees, 51.6060 minutes West
+Interpret as:
 
-Convert the coordinate automatically to Decimal Degrees.
+- latitude: 42 degrees, 57.8828 minutes North;
+- longitude: 70 degrees, 51.6060 minutes West.
 
-The normalized value written back to the field must contain Decimal Degrees.
+Normalize to Decimal Degrees and preserve reasonable precision.
 
----
+The existing `convertNmeaLat()` and `convertNmeaLon()` functions may be reused,
+corrected, or extended. Their conversions must not depend on a DOM or a specific
+form element.
 
-# 6. Coordinate Parsing and Normalization
+## 8. Coordinate Cleanup and Parsing
 
-Coordinate parsing must occur when the Latitude / Longitude field loses focus.
+Parsing occurs when `#gps-latitude-longitude` loses focus.
 
-The parser must:
+Implement the parsing through reusable code in `js/utils/gpsUtils.js`, not in
+the DOM event handler. Add or export functions only if they are cohesive and
+reuseable; examples of suitable APIs are:
 
-1. Trim unnecessary whitespace.
-2. Handle separators used by the supported formats.
-3. Remove irrelevant characters introduced when coordinates are copied from sources such as Google Maps, but only where those characters are not meaningful to coordinate interpretation.
-4. Preserve characters that are meaningful while parsing coordinates, including as applicable:
+- `cleanCoordinateInput()`
+- `detectCoordinateFormat()`
+- `parseDecimalDegrees()`
+- `convertDmsToDecimalDegrees()`
+- `convertDdmToDecimalDegrees()`
+- `validateCoordinates()`
+- `normalizeCoordinateInput()`
 
-   - decimal point
-   - minus sign
-   - plus sign
-   - comma
-   - degree symbol
-   - minute indicator
-   - second indicator
-   - N
-   - S
-   - E
-   - W
+Existing exported APIs must remain backward compatible.
 
-5. Determine the input coordinate representation automatically.
-6. Convert non-DD coordinates to Decimal Degrees.
-7. Validate the resulting coordinate.
-8. Replace the field contents with the normalized Decimal Degrees representation only after parsing succeeds.
+Cleanup must:
 
-The parser must tolerate reasonable whitespace differences between components and separators.
+- trim whitespace;
+- tolerate reasonable whitespace and separator variations;
+- remove irrelevant characters copied from Google Maps or pasted URLs only when
+  they cannot affect coordinate interpretation;
+- preserve meaningful characters: digits, decimal point, minus sign, plus sign,
+  comma, degree symbol, apostrophe or other minute notation, quote or second
+  notation, and `N/S/E/W`.
+- not strip `N/S/E/W` or hemisphere context;
+- not turn malformed text into a fabricated coordinate.
 
----
+Format detection must determine whether input is DD, DMS, or NMEA/DMM
+automatically.
 
-# 7. Reusable Coordinate Utility
+After successful parsing, replace the field value with one of:
 
-Coordinate parsing and conversion must not be implemented directly inside the UI component.
+- latitude only: `44.289844`
+- longitude only: `,-71.273251`
+- both: `44.289844, -71.273251`
 
-First inspect the existing shared/reusable utility libraries.
+Latitude must be first and longitude second.
 
-If suitable coordinate parsing or conversion functionality already exists:
+After failure:
 
-- reuse it, or
-- extend it where necessary.
+- retain the user's original field text;
+- do not partially normalize or overwrite it;
+- show a clear coordinate error using the existing modal or inline validation
+  mechanism;
+- log the failure through `logger.js` if appropriate.
 
-Otherwise create an appropriately named reusable coordinate utility/library.
+## 9. Coordinate Validation
 
-The reusable implementation must provide functionality for:
+Validate converted values:
 
-- coordinate input cleanup
-- format detection
-- Decimal Degrees parsing
-- DMS-to-DD conversion
-- Degrees-and-Decimal-Minutes-to-DD conversion
-- hemisphere handling
-- coordinate validation
-- normalized coordinate output
+- latitude: inclusive range `-90` through `90`;
+- longitude: inclusive range `-180` through `180`.
 
-The implementation must be suitable for reuse by other application functionality and must not depend on the GPS Search UI.
+Hemisphere rules:
 
----
+- `N` means positive latitude;
+- `S` means negative latitude;
+- `E` means positive longitude;
+- `W` means negative longitude.
 
-# 8. Coordinate Validation
+Reject contradictory sign and hemisphere combinations. Examples include:
 
-After conversion to Decimal Degrees, validate:
+- `-27°46'03.4"N`;
+- `-82°38'25.1"W`;
+- a positive hemisphere designator combined with an explicit contradictory sign.
 
-**Latitude**
+Do not silently convert contradictory input to a valid-looking coordinate.
 
-- minimum: -90
-- maximum: +90
+Reject malformed, missing, out-of-range, or ambiguous coordinate components.
 
-**Longitude**
+## 10. SQL Search Modes
 
-- minimum: -180
-- maximum: +180
+Extend `gpsSearchFormBuilder.generateSQL()` rather than adding a parallel query
+mechanism.
 
-Hemisphere designators must produce the appropriate sign:
+Remove or avoid duplicate coordinate conditions as described in section 4.
 
-- N = positive latitude
-- S = negative latitude
-- E = positive longitude
-- W = negative longitude
+Supported modes:
 
-Do not allow contradictory hemisphere/sign information to silently produce an incorrect coordinate.
+### Mode 1: Latitude only
 
-If parsing or validation fails:
+Input:
 
-- do not replace the field with a partially parsed or fabricated value
-- retain the user's input
-- use the application's existing validation/error-display mechanism to indicate invalid coordinate input
+`44.289844`
 
-Do not silently convert malformed input into a valid-looking coordinate.
+Generate a condition against the existing `latitude` column:
 
----
+`latitude = 44.289844`
 
-# 9. Normalized Field Representations
+The meters field must not affect this mode.
 
-The normalized field has three valid forms.
+### Mode 2: Longitude only
 
-## Latitude only
+Input:
 
-Example:
+`,-71.273251`
 
-**44.289844**
+Discard only the leading comma used for UI disambiguation and generate:
 
-This represents latitude.
+`longitude = -71.273251`
 
----
+The meters field must not affect this mode.
 
-## Longitude only
+### Mode 3: Latitude and longitude
 
-Example:
+Input:
 
-**,-71.273251**
+`44.289844, -71.273251`
 
-The leading comma is significant because it identifies the single value as longitude rather than latitude.
+with an empty meters field.
 
-The comma is a UI/query-input convention and is not part of the numeric longitude value supplied to SQL.
+Generate both conditions:
 
----
+`latitude = 44.289844`
 
-## Latitude and Longitude
+`longitude = -71.273251`
 
-Example:
+Use the existing `nmea_enriched_view` latitude and longitude columns.
 
-**44.289844, -71.273251**
+### Mode 4: Latitude, longitude, and meters
 
-Latitude must appear first and longitude second.
+Input:
 
-After successful conversion from DMS or Degrees/Decimal-Minutes, overwrite the field using the appropriate normalized representation.
+`44.289844, -71.273251`
 
-Do not unnecessarily reduce the calculated precision when converting coordinate representations.
+meters:
 
----
+`1000`
 
-# 10. Meters Within Control
+First investigate the actual database target and schema. Determine:
 
-Add another text field within GPS Filters.
+- whether `nmea_enriched_view` or its source exposes an existing PostGIS
+  `geometry` or `geography` column;
+- whether such a column is exposed through the PG API service;
+- the existing SRID;
+- existing spatial indexes;
+- whether the repository has an established spatial query convention.
 
-Label:
+Do not assume a column name or SRID.
 
-**Meters within:**
+If a suitable existing spatial column is available, generate `ST_DWithin` against
+it using the existing SQL-generation and escaping conventions. When using a
+PostGIS `geography` column, meters is the native unit. When using `geometry`,
+use the existing SRID and project the supplied coordinate only if the repository
+already establishes that projection workflow.
 
-Hover/help text:
+Do not create a duplicate spatial column solely for this feature.
 
-**Number of Meters within the latitude and longitude**
+If no suitable existing spatial representation is available, stop and report the
+blocking schema limitation. Do not invent a fallback column or fabricate a
+successful implementation.
 
-The field allows a maximum of **6 numeric characters**.
+## 11. Meters Activation Rules
 
-It represents distance in meters.
+Interpret the fields with explicit mode detection:
 
-Accept positive whole numbers only.
-
-Do not accept:
-
-- negative values
-- alphabetic characters
-- non-numeric values
-
-Use the application's existing numeric validation mechanisms where available.
-
----
-
-# 11. Search Modes
-
-The Latitude / Longitude and Meters within controls produce four supported search modes.
-
-The implementation must explicitly distinguish these modes.
-
-## Mode 1: Latitude Only
-
-Input example:
-
-**44.289844**
-
-Meaning:
-
-Search using latitude only.
-
-`Meters within` does not apply to a latitude-only search.
-
-Use the existing latitude data representation and SQL/query-generation conventions.
-
----
-
-## Mode 2: Longitude Only
-
-Input example:
-
-**,-71.273251**
-
-Meaning:
-
-Search using longitude only.
-
-Remove the leading comma when extracting the numeric longitude value.
-
-`Meters within` does not apply to a longitude-only search.
-
-Use the existing longitude data representation and SQL/query-generation conventions.
-
----
-
-## Mode 3: Latitude + Longitude
-
-Input example:
-
-**44.289844, -71.273251**
-
-with an empty `Meters within` field.
-
-Meaning:
-
-Search using both latitude and longitude.
-
-Use the application's existing latitude/longitude data representation and appropriate SQL/query-generation conventions.
-
-Both coordinate conditions must apply to the query.
-
----
-
-## Mode 4: Latitude + Longitude + Meters Within
-
-Example:
-
-Latitude / Longitude:
-
-**44.289844, -71.273251**
-
-Meters within:
-
-**1000**
-
-Meaning:
-
-Return GPS records whose geographic position is within 1000 meters of the supplied latitude/longitude.
-
-This search must use the project's existing PostGIS spatial representation with `ST_DWithin`.
-
-Conceptually, this query asks:
-
-**Give me every geographic point within X meters of this latitude and longitude.**
-
-Use the existing PostGIS geography/geometry column and existing applicable spatial indexes if they already exist.
-
-Do not introduce a duplicate spatial representation solely for this feature if the existing schema already provides the required PostGIS spatial data.
-
-Use parameterized SQL/query construction following the application's existing database-access conventions.
-
----
-
-# 12. Meters Within Activation Rules
-
-`Meters within` only has meaning when **both latitude and longitude are supplied**.
-
-Therefore:
-
-| Coordinates | Meters within | Search behavior |
+| Coordinates | Meters | Behavior |
 |---|---|---|
 | Latitude only | Empty | Latitude search |
 | Longitude only | Empty | Longitude search |
-| Latitude + longitude | Empty | Latitude + longitude search |
-| Latitude + longitude | Numeric | ST_DWithin proximity search |
-| Latitude only | Numeric | Meters not applicable |
-| Longitude only | Numeric | Meters not applicable |
-| Empty | Numeric | Meters not applicable |
+| Both | Empty | Latitude and longitude search |
+| Both | Positive whole number | ST_DWithin proximity search |
+| Latitude only | Numeric | Ignore meters and run latitude-only search |
+| Longitude only | Numeric | Ignore meters and run longitude-only search |
+| Empty | Numeric | Reject with a clear validation error |
+| Empty | Empty | No GPS condition |
 
-For combinations where `Meters within` is not applicable, do not construct an `ST_DWithin` condition.
+Do not activate `ST_DWithin` unless both coordinates are present and meters is
+non-empty and valid.
 
-Follow existing UI validation conventions to prevent or clearly indicate use of `Meters within` without both coordinates.
+For latitude-only or longitude-only input with a numeric meters value, do not
+construct a spatial condition. Clearly indicate, by validation or existing UI
+feedback, that meters is not applicable.
 
----
+## 12. SQL and Query Integration
 
-# 13. SQL and Query Integration
+GPS conditions must combine with date, time, state, town, county, postcode,
+movement, address, advanced, and extra-tag conditions using `AND`.
 
-Extend the existing GPS Search query-generation functionality rather than creating a separate search mechanism.
+Preserve the existing SQL shape and limit behavior:
 
-The new filters must combine correctly with all existing GPS Search filters.
+- `SELECT * FROM nmea_enriched_view`
+- optional `WHERE`
+- optional `LIMIT`
+- `-1` means no limit
 
-Do not replace, bypass, or break existing search criteria.
+All coordinate and meters values must follow the application's SQL-generation
+convention. Use existing escaping and validation helpers. Do not add SQL by
+unvalidated string concatenation.
 
-All user-supplied values must be passed using the application's existing parameterized-query mechanism.
+The repository currently renders SQL for execution through PGAPI rather than
+requiring external database parameters at the UI layer. Reuse that architecture;
+do not introduce a new API or database client unless the repository already
+requires it for the schema being used.
 
-Do not construct SQL by directly concatenating coordinate or distance input.
+Extra-tag conditions and text escaping must remain unchanged.
 
-For Modes 1 through 3, use the database's existing latitude/longitude representation and existing query conventions.
+## 13. UI State and Validation
 
-For Mode 4, use PostGIS `ST_DWithin` against the appropriate existing spatial column.
+Integrate with `localStorageService.bindInputs()` and `FORM_INPUT_IDS`.
 
-When using a PostGIS `geography` representation, the supplied search distance represents meters.
+Add the new field IDs to:
 
----
+- local-storage binding;
+- form reset/clear behavior;
+- query-history state collection;
+- test mocks as needed.
 
-# 14. Existing Spatial Schema
+Coordinate parsing must run only after successful loss-of-focus parsing.
 
-Before implementing Mode 4:
+If meters is invalid:
 
-1. Inspect the current database schema.
-2. Identify the existing column representing the GPS geographic position.
-3. Determine whether it is `geometry`, `geography`, or another PostGIS representation.
-4. Identify the SRID.
-5. Identify existing spatial indexes.
-6. Reuse the existing spatial architecture.
+- keep the value in place;
+- throw a clear error from `generateSQL()`;
+- allow the existing SQL preview/search error path to display it.
 
-Do not assume a column name or create a new spatial column without first determining that the existing schema cannot support the required query.
+If coordinates are malformed or out of range:
 
-If the existing schema cannot correctly support `ST_DWithin`, document the issue before introducing a schema change.
+- retain the user's input;
+- do not update the field;
+- prevent query generation or show the existing error mechanism.
 
----
+Do not silently ignore GPS filter input.
 
-# 15. Testing Requirements
+## 14. Test Requirements
 
-Add or update automated tests following the project's existing testing conventions.
+Add or update tests with Node's built-in test runner.
 
-At minimum, test coordinate parsing for:
+Add `tests/gps-coordinate-parser.test.mjs` if no suitable GPS utility test file
+exists.
 
-- Decimal Degrees latitude
-- Decimal Degrees longitude
-- Decimal Degrees latitude + longitude
-- DMS latitude + longitude
-- Degrees/Decimal-Minutes latitude + longitude
-- `N` hemisphere
-- `S` hemisphere
-- `E` hemisphere
-- `W` hemisphere
-- negative Decimal Degrees
-- whitespace variations
-- supported separator variations
-- invalid latitude greater than 90
-- invalid latitude less than -90
-- invalid longitude greater than 180
-- invalid longitude less than -180
-- malformed coordinates
-- contradictory sign/hemisphere input
+Test:
 
-Explicitly include these examples as successful parser test cases:
+- Decimal Degrees latitude only;
+- Decimal Degrees longitude only;
+- Decimal Degrees latitude and longitude;
+- DMS latitude and longitude;
+- NMEA/DMM latitude and longitude;
+- `N`, `S`, `E`, and `W`;
+- negative Decimal Degrees;
+- whitespace variations;
+- separator variations;
+- Google Maps-style pasted coordinate sections;
+- invalid latitude greater than 90;
+- invalid latitude less than -90;
+- invalid longitude greater than 180;
+- invalid longitude less than -180;
+- malformed input;
+- missing hemisphere;
+- contradictory sign and hemisphere;
+- zero and boundary coordinate values.
 
-**44.289844, -71.273251**
+Explicitly test these parser inputs:
 
-**27°46'03.4"N 82°38'25.1"W**
+- `44.289844, -71.273251`
+- `27°46'03.4"N 82°38'25.1"W`
+- `4257.8828,N,7051.6060,W`
 
-**4257.8828,N,7051.6060,W**
+Update `tests/gps-search-form-builder.test.mjs` or add a focused query test with
+mocked DOM values. Cover:
 
-Add search/query tests covering:
+1. latitude only;
+2. longitude only;
+3. latitude and longitude;
+4. latitude and longitude with meters;
+5. latitude with meters;
+6. longitude with meters;
+7. meters without coordinates;
+8. valid meters as a positive whole number;
+9. invalid meters;
+10. combination with existing filters;
+11. extra-tag and GPS filter combinations;
+12. GPS fields empty, preserving existing SQL behavior.
+13. ST_DWithin only for a valid latitude/longitude/meters proximity query.
 
-1. latitude only
-2. longitude only
-3. latitude + longitude
-4. latitude + longitude + meters
-5. latitude + meters
-6. longitude + meters
-7. meters without coordinates
-8. combination of GPS Filters with existing GPS Search filters
+Do not add tests that assume a spatial column or SQL shape unless repository
+inspection verifies that the spatial column and SRID exist.
 
-Verify that only case 4 activates the proximity-search behavior.
+## 15. Validation and Regression Requirements
 
-Add appropriate tests verifying that proximity searches generate/use the project's `ST_DWithin` query mechanism correctly.
+Run the narrowest relevant tests first:
 
----
+```bash
+node --test tests/gps-search-form-builder.test.mjs
+node --test tests/gps-coordinate-parser.test.mjs
+```
 
-# 16. Regression Requirements
+If both test files use Node's built-in runner, also run:
 
-After implementation:
+```bash
+node --test tests/*.test.mjs
+```
 
-1. Run all tests required by `AGENTS.md`.
-2. Run the relevant existing GPS Search tests.
-3. Run the new coordinate utility tests.
-4. Run the new query-generation tests.
-5. Verify existing GPS Search functionality remains unchanged when GPS Filters are empty.
-6. Verify More Filters behavior remains unchanged.
-7. Verify GPS Filters interacts correctly with existing search criteria.
-8. Resolve any regressions introduced by this implementation.
+Verify:
 
----
+- More Filters behavior remains unchanged;
+- existing advanced filters remain unchanged unless explicitly migrated;
+- extra tags still combine with GPS filters correctly;
+- query history stores and restores generated SQL;
+- clear/reset removes new fields and local-storage values;
+- SQL preview and Search use the same generated query;
+- empty GPS fields do not alter existing SQL;
+- the application runs without browser console errors;
+- only the latitude/longitude/meters proximity mode activates ST_DWithin;
+- no malformed coordinate can produce SQL.
 
-# 17. Completion Criteria
+## 16. Files Likely to Change
 
-The implementation is complete only when:
+The implementation should normally affect only:
 
-- GPS Filters appears below More Filters.
-- GPS Filters follows the existing UI pattern.
-- Latitude / Longitude accepts and normalizes the three required coordinate formats.
-- Parsing occurs on loss of focus.
-- Successfully parsed coordinates are normalized to Decimal Degrees.
-- Latitude-only searches work.
-- Longitude-only searches work.
-- Latitude + longitude searches work.
-- Latitude + longitude + meters searches use PostGIS `ST_DWithin`.
-- `Meters within` does not incorrectly affect single-coordinate searches.
-- Coordinate parsing/conversion exists in reusable application code.
-- Existing utilities are reused where appropriate.
-- SQL remains parameterized.
-- Existing GPS Search behavior has not regressed.
-- Required automated tests pass.
-- All applicable `AGENTS.md` requirements have been satisfied.
+- `js/modules/gps-search-form-builder.js`
+- `js/utils/gpsUtils.js`
+- `nmeaSearch.css`
+- `tests/gps-search-form-builder.test.mjs`
+- a new GPS utility test file
+
+Documentation may be updated if controls, maximum lengths, or spatial
+requirements change:
+
+- `README_MODULAR_GPS.md`
+- `GPS_MODULAR_ARCHITECTURE.md`
+- `QUICK_REFERENCE.md`
+
+Do not modify `nmeaSearch.js`, the results component, or application-wide
+configuration unless an existing integration point requires it.
+
+No database migration or spatial-column change may be made without inspecting
+and documenting the existing schema.
+
+## 17. Completion Criteria
+
+Implementation is complete only when:
+
+- GPS Filters appears immediately below More Filters;
+- it follows existing form layout and local-storage patterns;
+- all three required coordinate formats parse and normalize successfully;
+- loss of focus triggers parsing;
+- successful normalized values are Decimal Degrees;
+- latitude-only, longitude-only, and both-coordinate searches work;
+- meters only activates spatial behavior for both coordinates;
+- no meters/spatial condition is generated for one-coordinate or empty searches;
+- the reusable parser is independent of UI code;
+- existing utilities are reused;
+- SQL remains escaped and combined safely using current project conventions;
+- existing GPS Search behavior does not regress;
+- required tests pass;
+- spatial implementation is not fabricated where repository evidence is absent;
+- all applicable `AGENTS.md` requirements are satisfied.
