@@ -43,13 +43,13 @@ const FILTERS = {
   id: { label: 'Record ID', field: 'id', inputId: 'gps-record-id', compareId: 'gps-record-id-compare', type: 'number', group: 'more' },
   osmId: { label: 'OSM ID', field: 'osm_id', inputId: 'gps-osm-id', compareId: 'gps-osm-id-compare', type: 'number', group: 'more' },
   osmType: { label: 'OSM Type', field: 'osm_type', inputId: 'gps-osm-type', compareId: 'gps-osm-type-compare', type: 'text', group: 'more' },
-  extraTags: { label: 'Extra Tags', field: 'extratags::text', inputId: 'gps-extra-tags', compareId: 'gps-extra-tags-compare', type: 'text', group: 'more' },
   latitude: { label: 'Latitude', field: 'latitude', inputId: 'gps-latitude', compareId: 'gps-latitude-compare', type: 'number', group: 'more' },
   longitude: { label: 'Longitude', field: 'longitude', inputId: 'gps-longitude', compareId: 'gps-longitude-compare', type: 'number', group: 'more' }
 };
 
 const FORM_INPUT_IDS = Object.values(FILTERS)
   .flatMap(filter => [filter.inputId, filter.compareId]);
+const EXTRA_TAGS_STORAGE_KEY = 'gps.extraTags';
 
 function renderComparator(filter) {
   const operators = filter.type === 'text' || filter.type === 'state'
@@ -116,7 +116,13 @@ export const gpsSearchFormBuilder = {
         </div>
         <details class="gps-more-filters mt-2">
           <summary>More Filters</summary>
-          ${renderSection('ADVANCED FILTERS', ['id', 'osmId', 'osmType', 'extraTags', 'latitude', 'longitude'])}
+          ${renderSection('ADVANCED FILTERS', ['id', 'osmId', 'osmType', 'latitude', 'longitude'])}
+          <section class="gps-query-section">
+            <h3 class="gps-query-section-title">OSM ATTRIBUTES</h3>
+            <p class="small mb-1">Extra tags: all added conditions must match. Values are exact and case-sensitive.</p>
+            <div class="gps-extra-tags-list"></div>
+            <button type="button" class="btn btn-outline-secondary btn-sm mt-1 gps-add-extra-tag">Add tag condition</button>
+          </section>
         </details>
       </form>
     `;
@@ -130,6 +136,27 @@ export const gpsSearchFormBuilder = {
     this.migrateLegacyLocationComparator();
     localStorageService.bindInputs('gps', ['gps-query-limit']);
     localStorageService.bindInputs('gps', FORM_INPUT_IDS);
+    this.restoreExtraTags();
+    this.form.querySelector('.gps-add-extra-tag').addEventListener('click', () => {
+      this.addExtraTag();
+      this.saveExtraTags();
+      this.clearQueryOverride();
+    });
+    this.form.querySelector('.gps-extra-tags-list').addEventListener('click', event => {
+      const button = event.target.closest('.gps-remove-extra-tag');
+      if (!button) return;
+      button.closest('.gps-extra-tag').remove();
+      if (!this.form.querySelector('.gps-extra-tag')) this.addExtraTag();
+      this.saveExtraTags();
+      this.clearQueryOverride();
+    });
+    this.form.querySelector('.gps-extra-tags-list').addEventListener('input', () => this.saveExtraTags());
+    this.form.querySelector('.gps-extra-tags-list').addEventListener('change', event => {
+      if (event.target.matches('.gps-extra-tag-mode')) {
+        event.target.closest('.gps-extra-tag').querySelector('.gps-extra-tag-value').disabled = event.target.value === 'exists';
+      }
+      this.saveExtraTags();
+    });
     this.form.addEventListener('input', () => this.clearQueryOverride());
     this.form.addEventListener('change', () => this.clearQueryOverride());
 
@@ -150,15 +177,70 @@ export const gpsSearchFormBuilder = {
   },
 
   getFormValues() {
-    return Object.fromEntries(
-      Object.entries(FILTERS).map(([key, filter]) => [
-        key,
-        {
-          value: document.getElementById(filter.inputId)?.value ?? '',
-          compare: document.getElementById(filter.compareId)?.value ?? 'eq'
-        }
-      ])
-    );
+    return {
+      ...Object.fromEntries(
+        Object.entries(FILTERS).map(([key, filter]) => [
+          key,
+          {
+            value: document.getElementById(filter.inputId)?.value ?? '',
+            compare: document.getElementById(filter.compareId)?.value ?? 'eq'
+          }
+        ])
+      ),
+      extraTags: this.getExtraTags()
+    };
+  },
+
+  addExtraTag({ key = '', mode = 'exists', value = '' } = {}) {
+    const row = document.createElement('div');
+    row.className = 'gps-extra-tag';
+    row.innerHTML = `
+      <input type="text" class="form-control form-control-sm gps-extra-tag-key" placeholder="Tag key (e.g. bridge)" aria-label="Extra tag key">
+      <select class="form-select form-select-sm gps-extra-tag-mode" aria-label="Extra tag condition">
+        <option value="exists">Key exists</option>
+        <option value="equals">Value equals</option>
+      </select>
+      <input type="text" class="form-control form-control-sm gps-extra-tag-value" placeholder="Exact value" aria-label="Extra tag value">
+      <button type="button" class="btn btn-outline-secondary btn-sm gps-remove-extra-tag" aria-label="Remove tag condition">Remove</button>
+    `;
+    row.querySelector('.gps-extra-tag-key').value = key;
+    row.querySelector('.gps-extra-tag-mode').value = mode;
+    const valueInput = row.querySelector('.gps-extra-tag-value');
+    valueInput.value = value;
+    valueInput.disabled = mode === 'exists';
+    this.form.querySelector('.gps-extra-tags-list').appendChild(row);
+  },
+
+  getExtraTags() {
+    return [...this.form.querySelectorAll('.gps-extra-tag')].map(row => ({
+      key: row.querySelector('.gps-extra-tag-key').value,
+      mode: row.querySelector('.gps-extra-tag-mode').value,
+      value: row.querySelector('.gps-extra-tag-value').value
+    }));
+  },
+
+  saveExtraTags() {
+    localStorageService.setItem(EXTRA_TAGS_STORAGE_KEY, JSON.stringify(this.getExtraTags()));
+  },
+
+  restoreExtraTags() {
+    const saved = localStorageService.getItem(EXTRA_TAGS_STORAGE_KEY);
+    if (saved !== null) {
+      let tags;
+      try {
+        tags = JSON.parse(saved);
+        if (!Array.isArray(tags) || !tags.every(tag =>
+          tag && typeof tag.key === 'string' && typeof tag.value === 'string' &&
+          (tag.mode === 'exists' || tag.mode === 'equals')
+        )) throw new Error('Invalid saved extra tag conditions');
+      } catch (error) {
+        logger.error('Unable to restore extra tag conditions', error);
+        this.addExtraTag();
+        return;
+      }
+      tags.forEach(tag => this.addExtraTag(tag));
+    }
+    if (!this.form.querySelector('.gps-extra-tag')) this.addExtraTag();
   },
 
   setQuery(query) {
@@ -184,10 +266,15 @@ export const gpsSearchFormBuilder = {
 
   clear() {
     this.form.reset();
+    this.form.querySelector('.gps-extra-tags-list').replaceChildren();
+    this.addExtraTag();
     document.getElementById('gps-query-limit').value = '2000';
     this.queryOverride = null;
     localStorageService.removeItem('gps.gps-query-limit');
     FORM_INPUT_IDS.forEach(id => localStorageService.removeItem(`gps.${id}`));
+    localStorageService.removeItem(EXTRA_TAGS_STORAGE_KEY);
+    localStorageService.removeItem('gps.gps-extra-tags');
+    localStorageService.removeItem('gps.gps-extra-tags-compare');
     gpsQueryHistory.clearSelection();
   },
 
@@ -223,6 +310,23 @@ export const gpsSearchFormBuilder = {
       }
     }
 
+    for (const tag of this.getExtraTags()) {
+      const key = tag.key.trim();
+      if (!key) {
+        if (tag.mode === 'equals' && tag.value !== '') {
+          throw new Error('Enter a key for each extra tag condition');
+        }
+        continue;
+      }
+      if (tag.mode === 'exists') {
+        conditions.push(`extratags ? ${this.sqlEscapeString(key)}`);
+      } else if (tag.mode === 'equals') {
+        conditions.push(`extratags @> ${this.sqlEscapeString(JSON.stringify({ [key]: tag.value }))}`);
+      } else {
+        throw new Error(`Unsupported extra tag condition: ${tag.mode}`);
+      }
+    }
+
     const sql = 'SELECT * FROM nmea_enriched_view';
     const limit = getGpsQueryLimit();
     return `${sql}${conditions.length ? `\nWHERE ${conditions.join('\n  AND ')}` : ''}${limit === -1 ? '' : `\nLIMIT ${limit}`}`;
@@ -252,6 +356,16 @@ export const gpsSearchFormBuilder = {
 
   escapeSqlText(value) {
     return value.replace(/'/g, "''");
+  },
+
+  sqlEscapeString(value) {
+    if (!value.includes('\\')) return `'${this.escapeSqlText(value)}'`;
+
+    // Dollar quoting preserves backslashes regardless of standard_conforming_strings.
+    let delimiter = '$tag$';
+    let suffix = 0;
+    while (value.includes(delimiter)) delimiter = `$tag${++suffix}$`;
+    return `${delimiter}${value}${delimiter}`;
   },
 
   showGeneratedSQL() {

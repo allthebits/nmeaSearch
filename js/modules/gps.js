@@ -55,17 +55,24 @@ export function initGpsSearch() {
  * Also collapses the search form to show more results
  */
 async function handleSearch() {
-  // Collapse immediately so the results area has more room while the search runs.
-  gpsFormCollapse.forceCollapse();
   document.querySelectorAll('#gps-search-results-container .gps-search-error')
     .forEach(error => error.remove());
 
+  let sql;
+  try {
+    sql = gpsSearchForm.getQuery();
+  } catch (error) {
+    logger.error('Unable to generate GPS search SQL', error);
+    showError(error.message);
+    return;
+  }
+
+  // Collapse immediately so the results area has more room while the search runs.
+  gpsFormCollapse.forceCollapse();
   try {
     logger.info('GPS search submission initiated');
 
     let sqlhost = configService.getServiceUrl(ServiceType.PGAPI)
-    let sql = gpsSearchForm.getQuery()
-
     gpsSearchForm.saveQueryToHistory(sql);
     logger.debug('GPS Search configuration collected', { sqlhost, sql });
 

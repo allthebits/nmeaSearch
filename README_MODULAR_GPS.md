@@ -62,6 +62,12 @@ query. The existing footer **Search** button still runs the search.
 The **Maximum records** selector defaults to 2,000 and offers 100, 500, 1,000,
 5,000, and 10,000; choosing **No limit** (`-1`) omits `LIMIT` from generated SQL.
 
+Under **More Filters → OSM Attributes**, add extra tag conditions by key.
+Choose **Key exists** or **Value equals**; values are exact, case-sensitive
+strings (including an empty string). Multiple conditions are combined with AND
+and can be mixed with other filters. Tag conditions persist between visits and
+are removed by **Clear All**.
+
 To select the old form instead, change `GPS_SEARCH_FORM_IMPLEMENTATION` in
 `js/modules/gps.js` from `'builder'` to `'legacy'`. Both forms share
 `gps-query-history.js` and the same orchestration interface.

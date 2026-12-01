@@ -300,7 +300,8 @@ pre#extraTagsContent {
 .gps-form-body {
   transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.3s ease;
   max-height: 1000px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   opacity: 1;
 }
 
@@ -401,6 +402,24 @@ pre#extraTagsContent {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
+.gps-extra-tags-list {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.gps-extra-tag {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.7fr) minmax(0, 1fr) auto;
+  gap: 0.35rem;
+}
+
+.gps-extra-tag input,
+.gps-extra-tag select {
+  min-width: 0;
+}
+
 .gps-query-footer {
   display: flex;
   align-items: end;
@@ -469,6 +488,10 @@ pre#extraTagsContent {
 
   .gps-query-history-control {
     max-width: none;
+  }
+
+  .gps-extra-tag {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

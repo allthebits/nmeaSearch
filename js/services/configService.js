@@ -14,7 +14,7 @@ export const ServiceType = Object.freeze({
   PGAPI: 'pgapi'
 });
 
-export const APP_VERSION = '1.2';
+export const APP_VERSION = '1.2.1';
 
 const resolveOrigin = (origin, defaultOrigin) =>
   origin.startsWith('${') ? defaultOrigin : origin.replace(/\/+$/, '');

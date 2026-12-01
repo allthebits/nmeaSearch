@@ -29,6 +29,9 @@ copies the text without executing it. The footer **Search** button remains the
 search execution control, and the results table is unchanged. The **Maximum
 records** selector supports `-1`, `100`, `500`, `1,000`, `2,000`, `5,000`, and
 `10,000`; it defaults to `2,000`, while `-1` omits the SQL `LIMIT` clause.
+Under **More Filters → OSM Attributes**, repeatable extra tag conditions match
+key existence or exact string values using JSONB operators. Conditions are ANDed
+with each other and other filters, and persist until cleared.
 
 Query history is provided by `gps-query-history.js` and shared by both form
 implementations. To switch between the current and legacy form, change

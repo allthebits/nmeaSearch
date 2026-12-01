@@ -502,3 +502,47 @@ Update the NMEA Search Engine v1.0 text with version 1.2 and put the version num
 
 -----------------
 
+docker build -t nmea-search:1.2.1 .
+
+docker run -d -e PGAPI=http://192.168.0.115:3000 -e NOMINATIM=http://192.168.0.115:8080 -p 8880:80 nmea-search:1.2.1
+
+------------------
+
+Update the search experience to allow searching the JSONB field extratags which comes from Nominatim extratags. For example, here are 2 kinds of search I can perform with this:
+   Here is sample (not comprehensive) JSONB data:
+   {
+  "NHS": "STRAHNET",
+  "hgv": "designated",
+  "lit": "yes",
+  "toll": "yes",
+  "lanes": "1",
+  "layer": "1",
+  "bridge": "yes",
+  "hazmat": "no",
+  "oneway": "yes",
+  "surface": "asphalt",
+  "maxspeed": "55 mph",
+  "minspeed": "45 mph",
+  "expressway": "yes",
+  "hgv:national_network": "yes"
+}
+and possible searches are: 
+    field exists:
+        WHERE extratags ? 'bridge'
+        WHERE extratags ? 'toll'
+    field value:
+        WHERE extratags @> '{"bridge":"yes"}'
+        WHERE extratags @> '{"toll":"yes"}'
+        WHERE extratags @> '{"bridge":"yes","toll":"yes"}'
+Add these within the More Filters -> OSM Attributes. Remove the existing Extra Tags controls and replace it with what you provide.
+
+
+The query you are generating is incorrect.
+You have:
+SELECT * FROM nmea_enriched_view
+WHERE extratags @> E'{"bridge":"true"}'::jsonb
+LIMIT 2000
+and it should be:
+SELECT * FROM nmea_enriched_view
+WHERE extratags @> '{"bridge":"true"}'
+LIMIT 2000
