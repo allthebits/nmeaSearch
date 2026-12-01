@@ -1,0 +1,46 @@
+IMPLEMENTATION INSTRUCTIONS
+Before making any changes, read and follow all instructions in \AGENTS.md. Treat all applicable checklist requirements as part of this specification.
+
+Update Tab 3
+
+Tab 3 name will now be App Management
+
+This will use browser based local storage only, it will have 2 storage areas: configuration, undo-configuration
+
+
+The body of the appication will be as follows
+
+2 Sections:
+
+Section 1 - form controls
+    there will be Buttons, for now only 2 buttons: Add, Delete, Undo, Save
+
+Section 2 - Configuration Data
+Column names: Count, Select, ID, Name, Value
+    Add button will add: 
+        Count = Text displaying the row number (not editable)
+        Select = Checkbox
+        ID = Text field allowing 20 characters(not editable)
+        Name = Text field allowing 20 characters
+        Value = Text field allowing 40 characters
+        item-hash = Hidden text field - NOT DISPLAYED - but part of the row data
+
+        When focus lost on any row field: Name or Value
+            generate a hash based on the data in this field and put this value into the text of the hidden item-hash
+        item-hash - listener to watch for changed values, in the display versus whats stored in the browser storage, if there is any change enable Save
+        If a new row is added, Save will be enabled
+    Delete button will:
+        Ask if we are sure we want to Delete
+        If Yes, then deete the selected items after storing them in the undo-configuration storage area
+        Delete will maintain up to 20 deletions so they can be undone
+    Undo button will:
+        Undo will be disabled until there are Undo items in undo-configuration
+        If there are Undo items, restore the most recent item to configuration and remove it from undo-configuration
+    Save will only be enabled if there are changes that have not yet been saved
+        Save updated values in the form
+
+Column widths:
+    Count = just large enough for 5 characters
+    Select = just large enough for the column header name
+    ID = just large enough for 25 characters
+    Name = just large enough for 40 characters

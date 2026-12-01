@@ -410,6 +410,48 @@ pre#extraTagsContent {
   padding-bottom: 0.25rem;
 }
 
+#app-management-section .card-header {
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+#app-management-toolbar {
+  flex-wrap: wrap;
+}
+
+#app-management-table th,
+#app-management-table td {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.app-management-count-column {
+  width: 5ch;
+}
+
+.app-management-select-column {
+  width: 6ch;
+}
+
+.app-management-id-column {
+  width: 25ch;
+}
+
+.app-management-name-column {
+  width: 40ch;
+}
+
+#app-management-table td:nth-child(4),
+#app-management-table td:nth-child(5) {
+  min-width: 12rem;
+}
+
+.app-management-id {
+  max-width: 25ch;
+  background-color: #e9ecef;
+  font-family: var(--bs-font-monospace);
+}
+
 .gps-extra-tags-list {
   display: grid;
   gap: 0.35rem;

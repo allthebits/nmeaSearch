@@ -31,8 +31,10 @@ export const localStorageService = {
   setItem: (key, value) => {
     try {
       window.localStorage.setItem(getStorageKey(key), String(value));
+      return true;
     } catch (error) {
       logger.error(`Unable to save local storage key "${key}"`, error);
+      return false;
     }
   },
 
