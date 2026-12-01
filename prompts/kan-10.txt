@@ -1,0 +1,31 @@
+IMPLEMENTATION INSTRUCTIONS
+Before making any changes, read and follow all instructions in \AGENTS.md. Treat all applicable checklist requirements as part of this specification.
+
+Add functionality to GPS Search tab
+
+Add Latitude and Longitude search as a single text field that allows 22 characters
+
+    Both of these operations will happen automatically when focus is lost in the textfield, and overwrite the value in the text field: the format for what will overwrite the text field is: latitude, longitude
+        1. It will parse the text discarding characters that may have been added by Google maps leaving only the valid latitiude and longitude alphanumeric characters. Add this functionality to a reusable library so it can be shared to other functinality.
+        2. automatically determine in the lat/lon is in Decimal Degrees or Degrees Minutes and Seconds, automatically convert this to Decimal Degrees. If there is not a function to perform this conversiomn add it to a reusable library so it can be shared to other functinality.
+
+    It should support these three kinds of lat/lon, handling whitespace and separators
+        1. 44.289844, -71.273251
+        2. 27°46'03.4"N 82°38'25.1"W
+        3. 4257.8828,N,7051.6060,W
+
+
+Add another text field that allows 6 characters and is meant to hold numbers whose label is: "Meters within:", houseover help text for the text field will say "Number of Meters within the latitude and longitude"
+
+Update the SQL search to add the correct search terms to handle the types of queries possible with these new search fields: 
+    1. latitude (when used alone does not use Meters within) - The expected format from the new textfield is: latitude
+    2. longitude (when used alone does not use Meters within) - The expected format from the new textfield is: ,longitude - the comma is discarded during search
+    3. latitude, longitude - The expected format from the new textfield is: latitude, longitude
+    4. latitude, longitude and Meters within - The expected format from the new textfield is: latitude, longitude and Meters within is a non-empty numeric value
+
+Searches 1 through 3 are simple latitude and lonitude searches.
+Search 4 will use PostGIS ST_DWithin feature to do something like: “Give me every geographic point within X distance of this latitude/longitude.”
+
+Replicate the functionality used for "More Filters", creating a new section below "More Filters" called "GPS Filters"
+
+Add these new controls here, organizing the space to expect more controls and filters to be added in this area in the future.
