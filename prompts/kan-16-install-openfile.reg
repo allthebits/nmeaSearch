@@ -1,0 +1,15 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Classes\openfile]
+@="URL:OpenFile Protocol"
+"URL Protocol"=""
+
+[HKEY_CURRENT_USER\Software\Classes\openfile\DefaultIcon]
+@="shell32.dll,0"
+
+[HKEY_CURRENT_USER\Software\Classes\openfile\shell]
+
+[HKEY_CURRENT_USER\Software\Classes\openfile\shell\open]
+
+[HKEY_CURRENT_USER\Software\Classes\openfile\shell\open\command]
+@="powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\mjkel\\bin\\OpenFile.ps1\" \"%1\""

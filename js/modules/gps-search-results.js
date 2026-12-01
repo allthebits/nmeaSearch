@@ -4,9 +4,154 @@ import { logger } from '../utils/logger.js';
 import { domUtils } from '../utils/domUtils.js';
 import { configService, ServiceType } from '../services/configService.js';
 import { bootstrap } from '../utils/bootstrap-helper.js';
+import { localStorageService } from '../services/localStorageService.js';
 
 const GPS_SORTABLE_COLUMNS = new Set(['date', 'time', 'speed', 'class', 'road', 'county']);
 const GPS_PAGE_SIZES = new Set([100, 500, 1000, 1500]);
+export const ROAD_ADDRESS_FIELD_SETTING = 'RoadColDBFieldName';
+export const APP_MANAGEMENT_CONFIGURATION_KEY = 'appManagement.configuration';
+export const FILENAME_REWRITE_SETTING = 'FilenameRewriteRegex';
+
+export function getAppManagementSetting(settingName, storage = localStorageService) {
+  const directValue = storage.getItem(settingName);
+  if (typeof directValue === 'string' && directValue.trim()) {
+    return directValue.trim();
+  }
+
+  const savedConfiguration = storage.getItem(APP_MANAGEMENT_CONFIGURATION_KEY);
+  if (!savedConfiguration) return '';
+
+  try {
+    const configuration = JSON.parse(savedConfiguration);
+    if (!Array.isArray(configuration)) return '';
+    const setting = configuration.find(row =>
+      row && row.name === settingName
+    );
+    return typeof setting?.value === 'string' ? setting.value.trim() : '';
+  } catch (error) {
+    logger.error(`Unable to parse App Management configuration for ${settingName}`, error);
+    return '';
+  }
+}
+
+export function parseFilenameRewriteRules(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+
+  const allowedFlags = new Set(['d', 'g', 'i', 'm', 's', 'u', 'v', 'y']);
+  const rules = [];
+
+  for (const ruleText of value.split('~')) {
+    const parts = ruleText.split('->');
+    if (parts.length !== 3) return null;
+
+    const pattern = parts[0];
+    const replacement = parts[1];
+    const flags = parts[2];
+    if (!pattern || !pattern.trim()) return null;
+    if (typeof replacement !== 'string') return null;
+
+    const seenFlags = new Set();
+    for (const flag of flags) {
+      if (!allowedFlags.has(flag) || seenFlags.has(flag)) return null;
+      seenFlags.add(flag);
+    }
+
+    try {
+      const regexp = new RegExp(pattern, flags);
+      rules.push({
+        regexp,
+        replacement: replacement.replace(/\\\\/g, '\\')
+      });
+    } catch (error) {
+      logger.error('Invalid FilenameRewriteRegex rule', error);
+      return null;
+    }
+  }
+
+  return rules;
+}
+
+export function rewriteFilename(filename, rules) {
+  if (typeof filename !== 'string' || !filename.trim()) return '';
+  if (!Array.isArray(rules) || rules.length === 0) return '';
+
+  let rewritten = filename;
+  for (const rule of rules) {
+    if (!(rule.regexp instanceof RegExp) || typeof rule.replacement !== 'string') {
+      return '';
+    }
+    rewritten = rewritten.replace(rule.regexp, rule.replacement);
+  }
+  return rewritten.trim() ? rewritten : '';
+}
+
+export function getFilenameRewriteRules(storage = localStorageService) {
+  const value = getAppManagementSetting(FILENAME_REWRITE_SETTING, storage);
+  return parseFilenameRewriteRules(value);
+}
+
+export function createFileLink(path, documentObject = globalThis.document) {
+  if (typeof path !== 'string' || !path.trim()) return null;
+  if (!documentObject?.createElement) return null;
+
+  const link = documentObject.createElement('a');
+  link.href = 'openfile:' + encodeURIComponent(path);
+  link.textContent = path;
+  link.title = 'Open using Windows default application';
+  return link;
+}
+
+export function getFilenameOpenTarget(fullPath, storage = localStorageService) {
+  if (typeof fullPath !== 'string' || !fullPath.trim()) return '';
+  const rules = getFilenameRewriteRules(storage);
+  if (!rules) return '';
+  return rewriteFilename(fullPath, rules);
+}
+
+export function loadGpsResultsConfiguration(storage = localStorageService) {
+  const filenameValue = getAppManagementSetting(FILENAME_REWRITE_SETTING, storage);
+  const roadAddressFieldName = getAppManagementSetting(ROAD_ADDRESS_FIELD_SETTING, storage);
+
+  return {
+    filenameRewriteRules: parseFilenameRewriteRules(filenameValue),
+    roadAddressFieldName
+  };
+}
+
+export function getRoadAddressFieldName(storage = localStorageService) {
+  const directValue = storage.getItem(ROAD_ADDRESS_FIELD_SETTING);
+  if (typeof directValue === 'string' && directValue.trim()) {
+    return directValue.trim();
+  }
+
+  const savedConfiguration = storage.getItem(APP_MANAGEMENT_CONFIGURATION_KEY);
+  if (!savedConfiguration) return '';
+
+  try {
+    const configuration = JSON.parse(savedConfiguration);
+    if (!Array.isArray(configuration)) return '';
+    const setting = configuration.find(row =>
+      row && row.name === ROAD_ADDRESS_FIELD_SETTING
+    );
+    return typeof setting?.value === 'string' ? setting.value.trim() : '';
+  } catch (error) {
+    logger.error('Unable to parse App Management configuration for Road address field', error);
+    return '';
+  }
+}
+
+export function normalizeAddressText(value) {
+  if (typeof value !== 'string') return '';
+  return value.trim() ? value : '';
+}
+
+export function getRoadAddress(result, storage = localStorageService) {
+  if (!result || typeof result !== 'object') return '';
+  const fieldName = getRoadAddressFieldName(storage);
+  if (!fieldName || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(fieldName)) return '';
+  if (!Object.prototype.hasOwnProperty.call(result, fieldName)) return '';
+  return normalizeAddressText(result[fieldName]);
+}
 
 /**
  * GPS Search Results Module
@@ -17,6 +162,10 @@ export const gpsSearchResults = {
   currentResults: null,
   currentPage: 1,
   sortConfig: { column: null, direction: 1 },
+  renderConfiguration: {
+    filenameRewriteRules: null,
+    roadAddressFieldName: ''
+  },
 
   /**
    * Initialize the search results component
@@ -25,7 +174,22 @@ export const gpsSearchResults = {
     logger.info('Initializing GPS Search Results Component');
     this.initializePagination();
     this.initializeTableSorting();
+    this.initializeAddressModal();
     window.addEventListener('resize', () => this.refreshTableBodyScroll());
+  },
+
+  initializeAddressModal() {
+    const copyButton = document.getElementById('gpsAddressCopy');
+    const modalElement = document.getElementById('gpsAddressModal');
+    if (!copyButton || !modalElement) return;
+
+    copyButton.addEventListener('click', () => this.copyAddress());
+    modalElement.addEventListener('hidden.bs.modal', () => {
+      const content = document.getElementById('gpsAddressContent');
+      const status = document.getElementById('gpsAddressCopyStatus');
+      if (content) content.value = '';
+      if (status) status.textContent = '';
+    });
   },
 
   /**
@@ -38,6 +202,8 @@ export const gpsSearchResults = {
 
     const tbody = table.querySelector('tbody');
     if (!tbody) return;
+
+    this.renderConfiguration = loadGpsResultsConfiguration();
 
     if (!results || results.count < 1) {
       this.currentPage = 1;
@@ -150,12 +316,12 @@ export const gpsSearchResults = {
       speed,
       result.elevation_feet,
       result.class,
-      result.road,
+      this.createRoadAddressCell(result),
       result.town,
       result.state,
       result.county,
       result.postcode,
-      result.full_path
+      this.createFilenameCell(result)
     ];
 
     cells.forEach(value => this.appendResultCell(row, value));
@@ -194,6 +360,96 @@ export const gpsSearchResults = {
     link.title = tooltipText;
     bootstrap.Tooltip.getOrCreateInstance(link);
     return link;
+  },
+
+  /**
+   * Create the Road cell, opening the complete address in a modal when configured.
+   */
+  createRoadAddressCell(result) {
+    const roadText = typeof result?.road === 'string'
+      ? result.road
+      : result?.road != null
+        ? String(result.road)
+        : '';
+    if (!roadText.trim()) return '';
+
+    const fieldName = this.renderConfiguration.roadAddressFieldName;
+    if (!fieldName || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(fieldName)) return roadText;
+    if (!Object.prototype.hasOwnProperty.call(result, fieldName)) return roadText;
+    const address = normalizeAddressText(result[fieldName]);
+    if (!address) return roadText;
+
+    const link = document.createElement('a');
+    link.href = '#';
+    link.textContent = roadText;
+    link.className = 'gps-road-address-link';
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      this.showAddressModal(address);
+    });
+    return link;
+  },
+
+  createFilenameCell(result) {
+    const originalFullPath = typeof result?.full_path === 'string'
+      ? result.full_path
+      : '';
+    if (!originalFullPath.trim()) return '';
+
+    const rules = this.renderConfiguration.filenameRewriteRules;
+    if (!rules) return originalFullPath;
+    const transformedPath = rewriteFilename(originalFullPath, rules);
+    if (!transformedPath) return originalFullPath;
+
+    const link = createFileLink(transformedPath);
+    if (!link) return originalFullPath;
+    link.textContent = originalFullPath;
+    link.className = 'gps-filename-link';
+    return link;
+  },
+
+  showAddressModal(address) {
+    const modalElement = document.getElementById('gpsAddressModal');
+    const content = document.getElementById('gpsAddressContent');
+    const status = document.getElementById('gpsAddressCopyStatus');
+
+    if (!modalElement || !content) {
+      logger.error('GPS address modal elements not found');
+      return;
+    }
+
+    content.value = address;
+    if (status) status.textContent = '';
+
+    if (!bootstrap.Modal) {
+      logger.error('Bootstrap Modal is unavailable');
+      return;
+    }
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+    modal.show();
+  },
+
+  async copyAddress() {
+    const content = document.getElementById('gpsAddressContent');
+    const status = document.getElementById('gpsAddressCopyStatus');
+    if (!content) return;
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(content.value);
+      } else {
+        content.focus();
+        content.select();
+        if (!document.execCommand?.('copy')) {
+          throw new Error('Browser copy command was rejected');
+        }
+      }
+      if (status) status.textContent = 'Address copied.';
+    } catch (error) {
+      logger.error('Unable to copy GPS address', error);
+      if (status) status.textContent = 'Unable to copy automatically. Select the address and copy it manually.';
+    }
   },
 
   /**

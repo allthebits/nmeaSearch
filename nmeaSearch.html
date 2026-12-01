@@ -431,5 +431,27 @@
   </div>
 </div>
 
+<div class="modal fade" id="gpsAddressModal" tabindex="-1"
+  aria-labelledby="gpsAddressModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="gpsAddressModalTitle">Full Address</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <textarea id="gpsAddressContent" class="form-control" rows="4" readonly
+          aria-label="Full address"></textarea>
+        <div id="gpsAddressCopyStatus" class="small text-secondary mt-2"
+          role="status" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="gpsAddressCopy">Copy Address</button>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

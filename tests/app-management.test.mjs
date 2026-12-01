@@ -18,6 +18,20 @@ test('normalizes valid rows and rejects malformed rows', () => {
     name: 'Protocol',
     value: '8080'
   })?.id, 'valid-id');
+
+  const longName = 'Name'.repeat(100);
+  const longValue = 'Value'.repeat(100);
+  assert.deepEqual(tab3.normalizeAppManagementRow({
+    id: 'valid-id',
+    name: longName,
+    value: longValue
+  }), {
+    id: 'valid-id',
+    name: longName,
+    value: longValue,
+    itemHash: tab3.hashAppManagementRow(longName, longValue)
+  });
+
   assert.equal(tab3.normalizeAppManagementRow({
     id: '123456789012345678901',
     name: 'Name',

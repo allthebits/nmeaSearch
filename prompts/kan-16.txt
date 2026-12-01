@@ -1,0 +1,62 @@
+IMPLEMENTATION INSTRUCTIONS
+Before making any changes, read and follow all instructions in \AGENTS.md. Treat all applicable checklist requirements as part of this specification.
+
+Instruction to AGENT: Ignore this line:  Analyze prompts/kan-16.txt making instructions appropriate for this project and writing the new spec to file prompts/kan-16.md
+
+Proposal - why are we doing this
+Like prompts/kan-45.md I want the Filename column to be clickable, but I want the click action to behave diffently. Based on how this feature is configured in the App Configuration tab, I want the value tis file is tranformed into to be opened within the Host system configured application, probably VLC.
+
+Specification - What behavior must exist
+When rows are rendered in the results grid, the cells in the Filename column should look like they are hyperlinks.
+Based on the browser stored configuration, Clicking these will open the transformed filename in the configured hosts system application
+We must not remove or break existing functionality
+
+Design -  how should it fit into the architecture
+Reuse and repurpose functionality that already exists within the application.
+The extags column similar behavior for a different table result field. This can be reused and extended for this feature.
+We must extend this feature to provide a way to transform the filename
+We must add new functionality to allow opening the transformed file in the host system app
+The App Management tab manages configuration for this feature, and stores the data in browser local storage. The application already has features to retrieve data from browser local storage, and this can be reused for this purpose as well.
+
+
+Tasks - what work needs to be performed
+Retrieve the Filename transformation configuration. It will be a delimited regex and replacement values. The key is FilenameRewriteRegex, each regex replacement rule is  delimited by ~, and the parts within the rule are delimited by ->.  
+    An exmaple regex is: pattern = regex->replacement->regex flags
+        configuration value: ^/mnt/wsl/media->M:->i~\.map$->.MP4->i~/->\\->g
+
+        Regex 1 = ^/mnt/wsl/media->M:->i - this means match ^/mnt/wsl/media case insensitive, the delimiter is '->' and means the value on the right: 'M:' will replace the regex
+        Regex 2 = \.map$->.MP4->i - this means match \.map$ case insensitive, the delimiter is '->' and means the value on the right: '.MP4' will replace the regex
+        Regex 3 = /->\\->g - this means match /, the delimiter is '->' and means the value on the right: '\\' will replace the regex globally
+    The result of transforming the Filename through all regexes, this value will be used as the value to be opened by the host system application
+    Write the javscript functionthat manages the opening of the Transformed filename within the Host system
+
+
+-- 
+
+Update the appropriate parts of the spec for these details on opening the file from a browser:
+
+Use this function to open the files:
+
+function createFileLink(path) {
+    const link = document.createElement("a");
+
+    // Convert:
+    // M:\Travel-Videos\2023\video.mp4
+    //
+    // Into:
+    // openfile:M%3A%5CTravel-Videos%5C2023%5Cvideo.mp4
+    link.href = "openfile:" + encodeURIComponent(path);
+
+    // Display the original Windows path
+    link.textContent = path;
+
+    // Optional tooltip
+    link.title = "Open using Windows default application";
+
+    return link;
+}
+
+and is used in the creation of links for the Filename in the cell
+
+
+Make sure the configuration values are loaded just before rendering results to ensure it picks up any changes to the key value pairs. Also make sure that the Filename column cell rendering feature as a clickable link to open the file is functioning. I do not see this column as clickable links.

@@ -35,8 +35,8 @@ export function createAppManagementId(existingRows = []) {
 export function normalizeAppManagementRow(row) {
   if (!row || typeof row !== 'object') return null;
   if (typeof row.id !== 'string' || row.id.length < 1 || row.id.length > 20) return null;
-  if (typeof row.name !== 'string' || row.name.length > 20) return null;
-  if (typeof row.value !== 'string' || row.value.length > 40) return null;
+  if (typeof row.name !== 'string') return null;
+  if (typeof row.value !== 'string') return null;
   if (row.itemHash !== undefined && typeof row.itemHash !== 'string') return null;
 
   return {
@@ -169,8 +169,8 @@ export const appManagement = {
         <td class="app-management-count">${index + 1}</td>
         <td><input class="form-check-input app-management-select" type="checkbox" aria-label="Select row ${index + 1}"${row.selected ? ' checked' : ''}></td>
         <td><input class="form-control form-control-sm app-management-id" type="text" maxlength="20" value="" readonly aria-label="Configuration ID"></td>
-        <td><input class="form-control form-control-sm app-management-name" type="text" maxlength="20" value="" aria-label="Configuration name"></td>
-        <td><input class="form-control form-control-sm app-management-value" type="text" maxlength="40" value="" aria-label="Configuration value"></td>
+        <td><input class="form-control form-control-sm app-management-name" type="text" value="" aria-label="Configuration name"></td>
+        <td><input class="form-control form-control-sm app-management-value" type="text" value="" aria-label="Configuration value"></td>
       `;
 
       tableRow.querySelector('.app-management-id').value = row.id;
@@ -187,13 +187,13 @@ export const appManagement = {
       tableRow.querySelector('.app-management-name').addEventListener('input', event => {
         const current = this.rows.find(item => item.id === row.id);
         if (!current) return;
-        current.name = event.target.value.slice(0, 20);
+        current.name = event.target.value;
         this.updateButtonStates();
       });
       tableRow.querySelector('.app-management-value').addEventListener('input', event => {
         const current = this.rows.find(item => item.id === row.id);
         if (!current) return;
-        current.value = event.target.value.slice(0, 40);
+        current.value = event.target.value;
         this.updateButtonStates();
       });
 

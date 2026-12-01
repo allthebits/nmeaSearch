@@ -1,0 +1,22 @@
+IMPLEMENTATION INSTRUCTIONS
+Before making any changes, read and follow all instructions in \AGENTS.md. Treat all applicable checklist requirements as part of this specification.
+
+Instruction to AGENT: Ignore this line:  Analyze prompts/kan-45.txt making instructions appropriate for this project and writing the new spec to file prompts/kan-45.md
+
+Proposal - why are we doing this
+I would like an easy and convenient way to view the full address of the GPS location that can be selected and copied to the copy buffer of the host system
+
+Specification - What behavior must exist
+When rows are rendered in the results grid, the cells in the Road column should look like they are hyperlinks.
+Clicking these will open a popup that will be populated with the value from a column from the database result that represents this row
+We must not remove or break existing functionality
+
+Design -  how should it fit into the architecture
+Reuse and repurpose functionality that already exists within the application.
+The extags column has this behavior for a different table result field. This can be reused for this feature.
+The App Management tab manages configuration for this feature, and stores the data in browser local storage. The application already has features to retrieve data from browser local storage, and this can be reused for this purpose as well.
+
+Tasks - what work needs to be performed
+1. Retrieve the value the browser local storage for configuration, the key is: RoadColDBFieldName. If this does not exist, the result of this should be empty.
+2. Retrieve the value from the DB result row for field that was retrieved in Task 2. If that value is empty, the result of this should be empty.
+3. Update the row creation to have the cell for the display column: Road to be created as a clickable Object just like Extags is, using the value retrieved from Task 2. If the value is empty, the cell should not be clickable.
