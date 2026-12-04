@@ -2,6 +2,7 @@
 
 import { initNominatim } from './modules/nominatim.js';
 import { initGpsSearch } from './modules/gps.js?v=2';
+import { initFeatureSearch } from './modules/feature-search.js';
 import { initTab3 } from './modules/tab3.js';
 import { logger } from './utils/logger.js';
 import { APP_VERSION } from './services/configService.js?v=2';
@@ -18,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initialize Feature Modules
     initNominatim();
     initGpsSearch();
+    initFeatureSearch();
     initTab3();
 
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {

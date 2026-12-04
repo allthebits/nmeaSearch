@@ -1,5 +1,31 @@
 # NMEA Search Application
 
+## Index
+
+- [Feature Search](#feature-search)
+
+## Feature Search
+
+The `Feature Search` tab is a GUI-only frame-result workspace between
+`GPS Search` and `Nominatim Search`. It reuses the existing results lifecycle,
+pagination, sorting, filename rewrite, and open-file behavior while omitting
+GPS-only filters and deferring Feature Search filter definitions and query
+execution.
+
+The tab is intentionally non-executing in this version:
+
+- Search and SQL actions are disabled while the tab is active.
+- The renderer accepts rows from the read-only
+  `extracted_nmea_frame_result_view`.
+- Feature-detail data returned by a future query is retained on each rendered
+  row.
+- Existing GPS Search behavior and its 16-column table remain unchanged. Application
+
+The second-stage renderer presents 12 prescribed columns. Its NMEA ID opens a
+sectioned detail popup, path columns display basenames while preserving the
+original paths in `data-full-path`, and `Feature-Mock-Data-001` can be loaded
+through the isolated **Mock Data** button without contacting PGAPI. Application
+
 NMEA Search is a browser-based application for querying and viewing NMEA GPS
 records. It provides GPS SQL search, Nominatim search, result sorting and
 pagination, App Management configuration, and Docker deployment.

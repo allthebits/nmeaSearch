@@ -5,6 +5,7 @@ import { domUtils } from '../utils/domUtils.js';
 import { configService, ServiceType } from '../services/configService.js';
 import { bootstrap } from '../utils/bootstrap-helper.js';
 import { localStorageService } from '../services/localStorageService.js';
+import { showLinkPopup } from './link-popup.js';
 
 const GPS_SORTABLE_COLUMNS = new Set(['date', 'time', 'speed', 'class', 'road', 'county']);
 const GPS_PAGE_SIZES = new Set([100, 500, 1000, 1500]);
@@ -494,17 +495,11 @@ export const gpsSearchResults = {
    * @param {Object} extratags - Extra tags object
    */
   showExtraTagsModal(extratags) {
-    const modalEl = document.getElementById('extraTagsModal');
-    const contentEl = document.getElementById('extraTagsContent');
-    
-    if (!modalEl || !contentEl) {
-      logger.error('Extra tags modal elements not found');
-      return;
-    }
-
-    contentEl.textContent = JSON.stringify(extratags, null, 2);
-    const modal = new bootstrap.Modal(modalEl);
-    modal.show();
+    showLinkPopup({
+      title: 'Extra Tags',
+      mode: 'raw',
+      content: JSON.stringify(extratags, null, 2)
+    });
   },
 
   /**

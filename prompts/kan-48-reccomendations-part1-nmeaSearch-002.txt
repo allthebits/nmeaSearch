@@ -1,0 +1,222 @@
+# Change Specification: Extend kan-48-reccomendations-part1-nmeaSearch.md
+
+## Instruction to AGENT: Ignore this line:  This file produced file kan-48-reccomendations-part1-nmeaSearch-002.md
+
+## Instruction to AGENT: Ignore this line:  Review File kan-48-reccomendations-part1-nmeaSearch-002.txt in the scope of nmeaSearch, ensure its ready for implementation. Write the result to kan-48-reccomendations-part1-nmeaSearch-002.md, and ensure it is accurate to the instructions in kan-48-reccomendations-part1-nmeaSearch-002.txt
+
+## IMPLEMENTATION INSTRUCTIONS
+
+Before making any changes, read and follow all instructions in `AGENTS.md`. Treat all applicable checklist requirements as part of this specification.
+
+This specification describes a change to an existing project.
+
+Existing project conventions, architecture, functionality, and behavior MUST be preserved unless this specification explicitly changes them.
+
+Reuse existing functionality, components, utilities, APIs, database objects, and established patterns where appropriate rather than creating duplicate implementations.
+
+## Purpose
+
+### Explain why this change is necessary and what problem it solves.
+
+1. Define the specific field to be used within the search results accurate
+2. Specify how the cells in the following columns function: NMEA ID, GPS-Point, Filename, JPG
+
+## Git Project Scope
+
+### Identify the Git project or repository to which this change applies.
+
+Project: nmeaSearch, extending the implementation of kan-48-reccomendations-part1-nmeaSearch.md
+
+## Current Behavior
+
+# Describe the relevant behavior of the existing application before this change.
+These are the fields currently used in the Search Results area:
+    NMEA ID
+    Date
+    Time
+    Latitude
+    Longitude
+    Speed
+    Elevation
+    Filename
+    Frame ID
+    Offset ms
+    Frame #
+    JPG Path
+    Storage
+    NMEA Match
+    Delta ms
+    Feature
+
+Search is not implemented yet for "Feature Search". Testing for search results will have to be simulated at this time.
+
+There is no other behavior defined yet
+
+## Required Changes
+
+### ADDED
+
+#### Describe new behavior or functionality that must be added.
+
+None
+
+### MODIFIED
+
+# Describe existing behavior or functionality that must be changed.
+
+NMEA ID Column cell rendering:
+    Extend cell link popup functionality to have one or more exandible sections
+    Each section will have field name / field value pairs
+    The Data provided will be an array of JSON Objects containing the section name and an array of key value pairs representing the field names and values
+
+Filename
+    Display only the filename and file extension
+    Store the original unmodified value as a property on this cell so it can be easily retrieved
+
+JPG Path
+    Display only the filename and file extension
+    Store the original unmodified value as a property on this cell so it can be easily retrieved
+
+
+### REMOVED
+
+#### Describe behavior or functionality that must be removed, or state None.
+
+None
+
+## Architecture / Design Constraints
+
+### Describe how the change must fit into the existing architecture, including components or functionality that should be reused.
+
+Implementation must extend what already exists
+Implement new only when Required
+Do not break existing features
+
+## Compatibility Requirements
+
+### Describe existing behavior and functionality that must continue working unchanged.
+
+These changes should only affect the Feature Search tab
+JavaScript functionality that deviates from existing behavior should extend existing features to create new ones to be used for this tab
+
+## Implementation Tasks
+
+### Describe the work that must be performed to implement the change.
+
+1. Remove the fields currently defined in the Search Result area
+    NMEA ID
+    Date
+    Time
+    Latitude
+    Longitude
+    Speed
+    Elevation
+    Filename
+    Frame ID
+    Offset ms
+    Frame #
+    JPG Path
+    Storage
+    NMEA Match
+    Delta ms
+    Feature
+
+2. Add the new Fields for the Search Result area
+        NMEA ID
+        Date
+        Time
+        GPS-Point - this is a combination of 2 fields
+        Elevation
+        Filename
+        JPG
+        Frame ID
+        Offset ms
+        Feature = feature_name
+        Category
+        Confidence
+
+3. When rendering a search result row the following fields should be handled in the following prescribed way
+    3a. NMEA ID 
+    3b. GPS-Point: combination of 2 fields = latitude and longitude; Format = "lat=<latitude>&lon=<longitude>"
+    3c. Filename: Store the fullpath of the file as an attribute accessible to DOM operations, use only the filename and extension
+    3d. JPG: use DB column JPG Path, Store the fullpath of the file as an attribute accessible to DOM operations, use only the filename and extension
+
+4. Extend the existing link popup feature used on "GPS Search" column Extags
+    4a. The popup will have expandible/collapsible within the content area of the popup, all are collapsed by default
+    4b. Add a link within the popup labeled: Expand All - this will expand all collapsed areas within the popup
+    4c. Develop this feature as a generic reusable feature
+    4d. Use this feature to implement the NMEA ID link popup feature
+
+5. Ability to collect the necessary data from the result row to render them in the NMEA ID link popup feature described in task 4
+    5b. Below is a description of the Sections to be used and the DB Search result data to be collected, stored in the proper JSOn to be used within the popup featured defined in task 4
+        Section: Feature
+            Display Name = display_name
+            Detected Name = detected_name
+            Frame # = source_frame_number
+            Storage = storage_state
+            NMEA Match = nmea_match_method
+            Delta ms = nmea_time_delta_ms
+        Section: Classification
+            Model name = model_name
+            Model version = model_version
+            Model type = model_type
+            Inference status = inference_status
+        Section: Location
+            Speed
+            State
+            Town
+            County
+            Postcode
+            Road
+
+6. Create a mock data set that can be used for testing and that can be used for GUI testing. This data can be stored within the application. But it must be stored in a way that can be easily removed later on when requested. This data can be referred to as: "Feature-Mock-Data-001"
+
+7. Add a Button to the left of "Maximum records" called "Mock Data". Implement this in a wat that this feature can easily be removed from the application
+    7a. It will use the Mock data "Feature-Mock-Data-001"
+    7b. Clicking the button will simulate clicking "Search" by using "Feature-Mock-Data-001" and rendering it as if "Search" was clicked
+
+## Verification
+
+### Describe how the completed change must be verified.
+
+Mock Database Search and Search Results to validate the search results rendering functionality
+
+### Automated Tests
+
+#### Describe automated tests that must pass or be added.
+
+Write tests that can validate the DB results are transformed into whats required for the Search results area, and rendering within the popup of NMEA ID
+
+### Manual Tests
+
+#### Describe how the change can be tested manually in the local development environment.
+
+Human will use the "Mock Data" button to view the search results area
+
+### Regression Tests
+
+#### Describe existing functionality that must be regression tested.
+
+Ensure the addition of new JavaScript has not broken existing JavaScript
+
+## Completion Criteria
+
+### Define the conditions that must be satisfied before this change is considered complete.
+
+Existing functionality must continue to function, and Mock Data test by human must work.
+
+
+## Added after Implementation
+
+The following issues need to be addressed:
+
+1. Shrink the following columns to be just large enough to display the data in the cell, ensuring there is still separation between the clumn header names so a human con differentiate between the columns.
+    1a. NMEA ID
+    1b. Date
+    1c. Time
+    1d. Elevation
+    1e. Frame ID
+    1f. Offset ms
+    1g. Confidence
+2. Make sure GPS-Point has enough room to view the data but not truncate other columns
+3. The "Rows per page" DDLB is stretching the width of the page and it should not. The "Rows per page" DDLB needs to be large enough to display 5 characters, and the lable combined with the DDLB should be right justified next to the "Page 1 of x" display, exactly like it does on the "GPS Search" page. 
