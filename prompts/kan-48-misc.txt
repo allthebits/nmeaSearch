@@ -1,0 +1,32 @@
+--
+
+Based on the document kan-48.txt which generated kan-48-reccomendations.md which was broken up into kan-48-reccomendations-part1-nmeaSearch.md and kan-48-reccomendations-part1-gpsVideoExtraction.md, do files kan-48-reccomendations-part1-nmeaSearch.md and kan-48-reccomendations-part1-gpsVideoExtraction.md address all of the goals described in kan-48.txt
+--
+
+Update the appropriate MD file (kan-48-reccomendations-part1-nmeaSearch.md and kan-48-reccomendations-part1-gpsVideoExtraction.md) with these requirements. I would slightly alter your bullet point 7 to include that if the GUI functionality prescribed here needs new views, those should be added.
+--
+
+If its possible, in kan-48-reccomendations-part1-nmeaSearch.md, make all Database modifications in BOLD RED TEXT.
+If its possible, in kan-48-reccomendations-part1-gpsVideoExtraction.md, make all Database modifications in BOLD RED TEXT.
+--
+
+Based on whats requested in kan-48-reccomendations-part1-nmeaSearch.md and kan-48-reccomendations-part1-gpsVideoExtraction.md, are there any modification necessary in project gps-api. If there are not, just tell me NO. If there are, create file: kan-48-reccomendations-part1-gps-api.md 
+--
+
+If I update project gpsVideoExtraction with kan-48-reccomendations-part1-gpsVideoExtraction.md, can I simply run video-insight provision to add the additional SQL views the spec prescribes?
+--
+
+Update the spec kan-48-reccomendations-part1-gpsVideoExtraction.md to make sure the only Git project it updates is gpsVideoExtraction. Also validate this assumption that this is the only project it should udate.
+--
+
+Update the spec kan-48-reccomendations-part1-nmeaSearch.md to make sure the only Git project it updates is nmeaSearch. Also validate this assumption that this is the only project it should udate.
+--
+
+Update both files spec kan-48-reccomendations-part1-gpsVideoExtraction.md and kan-48-reccomendations-part1-nmeaSearch.md to include this instruction:
+
+IMPLEMENTATION INSTRUCTIONS
+Before making any changes, read and follow all instructions in \AGENTS.md. Treat all applicable checklist requirements as part of this specification.
+
+--
+
+Implement kan-48-reccomendations-part1-gpsVideoExtraction.md

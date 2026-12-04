@@ -168,6 +168,7 @@ If the task creates temporary or persistent artifacts:
 - [ ] Keep examples synchronized with behavior.
 - [ ] Document non-obvious constraints and architectural decisions.
 - [ ] Avoid comments that merely restate code.
+- [ ] Add Index section at top of Markdown documents
 
 ## 17. Final Verification
 

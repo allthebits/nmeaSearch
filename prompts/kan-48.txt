@@ -1,0 +1,31 @@
+Instruction to AGENT: Ignore this line:  This file produced kan-48-recommnedations.md
+
+IMPLEMENTATION INSTRUCTIONS
+Before making any changes, read and follow all instructions in \AGENTS.md. Treat all applicable checklist requirements as part of this specification.
+
+Instruction to AGENT: Ignore this line:  Analyze prompts/kan-48.txt making instructions appropriate for this project and writing the new spec to file prompts/kan-48.md
+
+Proposal - why are we doing this
+The nmea Database includes tables that hold features extracted from the MP4 files that the map files in the file_reference table represent. For every map file in this table there is a MP4 file of the same filename as the map file.
+
+Each row in the nmea_enriched table represent one line from the corresponding file the row references in file_reference.
+
+We want to provide the ability to search the Database for nmea_enrched records based on features that were extracted from the corresponding MP4 file. We also want this search to make use of PostGIS to allow searching for these features within X meters of a location.
+
+This specification will create the search interfaceGUI that will allow us to do this.
+This specification will not yet implement search. That will be done by a futuire specification.
+
+Specification - What behavior must exist
+Search Behavior will not be implemented by this spec, it will be implemented by a future spec.
+
+Design -  how should it fit into the architecture
+From "GPS Search" Reuse the page layout, controls and search results experience.
+When reuse would require modification, extend the existing feature to provide what new functionality is needed, without breaking the existing functionality.
+If extension will break the existing feature, extend the existing feature in a way that the functionality is a new feature that would not be used by pre-existing components, and only used by this new Search feature.
+
+Tasks - what work needs to be performed
+Create the new Tab "Feature Search" between "GPS Search" and "Nominatim Search"
+Duplicate the major functionality of "GPS Search" to create Tab "Feature Search"
+    In the top expandible section do not include: When, Where, Movement, Address, "GPS Filters" but include all of the other controls
+    Within "More Filters" remove "Advanced Filters", "OSM Attributes" -  we will provide definition in a later Spec
+    The Search results table aka "frame result vuiew" - should use the columns 
