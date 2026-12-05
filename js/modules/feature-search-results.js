@@ -1,5 +1,6 @@
 import { logger } from '../utils/logger.js';
 import {
+  createBrowserFileLink,
   createFileLink,
   loadGpsResultsConfiguration,
   rewriteFilename
@@ -140,6 +141,22 @@ export function createFrameResultRenderer(
     return link;
   }
 
+  function createImagePathContent(originalPath, configuration) {
+    if (typeof originalPath !== 'string' || !originalPath.trim()) return '';
+    const basename = getPathBasename(originalPath);
+    const transformedPath = rewriteFilename(
+      originalPath,
+      configuration.filenameRewriteRules
+    );
+    const browserTarget = transformedPath || originalPath;
+    const link = createBrowserFileLink(
+      browserTarget,
+      basename,
+      documentObject
+    );
+    return link ?? basename;
+  }
+
   function appendCell(row, value, fullPath) {
     const cell = documentObject.createElement('td');
     if (fullPath !== undefined) cell.dataset.fullPath = fullPath ?? '';
@@ -188,7 +205,7 @@ export function createFrameResultRenderer(
     );
     appendCell(
       row,
-      createPathContent(result.storage_path, configuration),
+      createImagePathContent(result.storage_path, configuration),
       result.storage_path ?? ''
     );
     appendCell(row, result.video_frame_id);

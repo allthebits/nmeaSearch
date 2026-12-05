@@ -11,11 +11,12 @@
 - [7. Exact File Changes](#7-exact-file-changes)
 - [8. Transaction and Error Contract](#8-transaction-and-error-contract)
 - [9. Compatibility Requirements](#9-compatibility-requirements)
-- [10. Implementation Tasks](#10-implementation-tasks)
-- [11. Automated Tests](#11-automated-tests)
-- [12. Manual Verification](#12-manual-verification)
-- [13. Completion Criteria](#13-completion-criteria)
-- [14. Explicit Exclusions](#14-explicit-exclusions)
+- [10. SQL Admission and Performance Rules](#10-sql-admission-and-performance-rules)
+- [11. Implementation Tasks](#11-implementation-tasks)
+- [12. Automated Tests](#12-automated-tests)
+- [13. Manual Verification](#13-manual-verification)
+- [14. Completion Criteria](#14-completion-criteria)
+- [15. Explicit Exclusions](#15-explicit-exclusions)
 
 ## 1. Purpose
 
@@ -188,6 +189,9 @@ Required details:
 9. Rollback failure is logged but cannot prevent release.
 10. `start` remains before transaction work so the current duration log stays
     meaningful.
+11. Cancellation between four and six seconds is accepted; less than one
+    second of variance from the configured five-second timeout is not a
+    correctness failure.
 
 Do not add a new module for this helper unless another operation needs the
 same lifecycle.
@@ -273,8 +277,9 @@ In the Project Structure or Database Roles section, document:
 2. The request opens a read-only transaction.
 3. The effective statement timeout is 5000ms.
 4. The client is committed/rolled back and released on every path.
-5. A manual `pg_sleep`-based timeout check returns HTTP 500 after approximately
-   five seconds in a safe non-production environment.
+5. A controlled integration test of the timeout transaction reports a
+   PostgreSQL cancellation at approximately five seconds. Four to six seconds
+   is acceptable.
 
 ## 8. Transaction and Error Contract
 
@@ -339,7 +344,51 @@ No client exists. Return HTTP 500. Do not release.
 9. Do not affect write pools or startup administrative connections.
 10. Do not change nmeaSearch request shape.
 
-## 10. Implementation Tasks
+## 10. SQL Admission and Performance Rules
+
+The enforced PostgreSQL timeout is the primary performance protection. Do not
+rewrite valid nmeaSearch SQL in gps-api and do not replace the existing
+read-only arbitrary-SELECT contract with operation-specific parsing.
+
+Keep the existing admission rules:
+
+1. SQL must begin with `SELECT`.
+2. SQL must contain no semicolon.
+3. SQL must not contain the current forbidden DML/DDL keywords.
+4. Database names must remain allowlisted.
+5. Only one application statement may execute.
+
+Add these narrow performance protections in
+`gps-api/operations/query-operation.js`:
+
+1. Reject deliberate delay functions:
+   - `pg_sleep`
+   - `pg_sleep_for`
+   - `pg_sleep_until`
+2. Reject `generate_series`. Current application queries do not require it,
+   and bounded/unbounded intent cannot be safely inferred through the existing
+   lightweight admission filter.
+3. Reject `COPY`, `CALL`, and `DO` if they are not already excluded by the
+   current prefix and keyword rules.
+4. Return HTTP 400 with the existing
+   `Only single SELECT queries are allowed` response for rejected input.
+
+Do not add broad rules such as requiring `LIMIT` on every SELECT. Valid count,
+facet, and aggregate queries intentionally return one row without a `LIMIT`.
+Do not reject:
+
+1. Derived `SELECT` subqueries.
+2. `DISTINCT ON`.
+3. `WITH` inside a valid derived query, if accepted by the existing route
+   policy.
+4. Joins, views, JSONB predicates, or PostgreSQL read-only functions used by
+   current application queries.
+
+The endpoint must prefer PostgreSQL-enforced cancellation over client-side
+query-plan simulation. A future server-side class-specific query rule requires
+a separate specification.
+
+## 11. Implementation Tasks
 
 1. Modify `gps-api/operations/query-operation.js`.
 2. Replace the direct pool query with a client transaction.
@@ -351,8 +400,12 @@ No client exists. Return HTTP 500. Do not release.
 8. Add controlled timeout verification.
 9. Update `gps-api/README.md`.
 10. Run the full gps-api test suite.
+11. Add narrow SQL admission checks for delay and unbounded generation
+    functions.
+12. Add tests proving valid optimized Feature Search subqueries remain
+    accepted.
 
-## 11. Automated Tests
+## 12. Automated Tests
 
 Required tests:
 
@@ -369,6 +422,11 @@ Required tests:
 11. Client is never returned/released twice.
 12. HTTP success and error bodies remain unchanged.
 13. A controlled long-running query is cancelled by PostgreSQL.
+14. Timeout cancellation between four and six seconds is accepted.
+15. Valid derived-subquery, `DISTINCT ON`, and aggregate SELECTs remain
+    accepted.
+16. Delay and row-generation functions are rejected before a pool client is
+    acquired.
 
 Run:
 
@@ -377,23 +435,29 @@ cd /mnt/wsl/develop/git/gps-api
 npm test
 ```
 
-## 12. Manual Verification
+## 13. Manual Verification
 
 1. Start gps-api using normal read-only credentials.
 2. Submit a normal `SELECT 1`.
 3. Confirm success and response shape.
 4. In a safe non-production environment, submit an allowed
-   `pg_sleep`-based diagnostic query lasting longer than five seconds.
-5. Confirm the request returns HTTP 500 at approximately five seconds.
+   heavy read-only diagnostic query that is expected to run longer than five
+   seconds, or run the controlled `pg_sleep` timeout check directly against
+   the new transaction helper in the integration test. A public request using
+   `pg_sleep` must be rejected by the admission rule, not used as the manual
+   route timeout test.
+5. Confirm the controlled timeout is reported at approximately five seconds;
+   four to six seconds is accepted.
 6. Confirm the process remains healthy.
 7. Submit another normal `SELECT 1`.
 8. Confirm the client was not leaked and the pool remains usable.
 9. Confirm logs do not expose the PostgreSQL password or connection string.
 
-## 13. Completion Criteria
+## 14. Completion Criteria
 
 1. `statement_timeout` is enforced by PostgreSQL.
-2. Long-running allowed SELECTs are cancelled near five seconds.
+2. Long-running allowed SELECTs are cancelled near five seconds; less than
+   one second of timing variance is acceptable.
 3. The endpoint remains read-only.
 4. Success, failure, timeout, and setup paths release clients exactly once.
 5. Existing success and error response contracts remain unchanged.
@@ -401,8 +465,10 @@ npm test
 7. All gps-api tests pass.
 8. Controlled timeout verification succeeds.
 9. Documentation matches actual transaction/timeout behavior.
+10. Narrow SQL admission rules reject deliberate delay/resource generation
+    without rejecting valid Feature Search or GPS Search SQL.
 
-## 14. Explicit Exclusions
+## 15. Explicit Exclusions
 
 1. nmeaSearch changes.
 2. Feature Search SQL optimization.
@@ -411,3 +477,6 @@ npm test
 5. Authentication redesign.
 6. Changes to arbitrary-SQL request restrictions.
 7. A global pool timeout applied to administrative or read-write clients.
+8. PostgreSQL schema, planner, view, or index changes.
+9. Rewriting nmeaSearch Feature Search SQL in gps-api.
+10. Replacing the route with a structured endpoint.

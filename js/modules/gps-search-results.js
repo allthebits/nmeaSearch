@@ -102,6 +102,32 @@ export function createFileLink(path, documentObject = globalThis.document) {
   return link;
 }
 
+export function createBrowserFileLink(
+  path,
+  text = path,
+  documentObject = globalThis.document
+) {
+  if (typeof path !== 'string' || !path.trim()) return null;
+  if (!documentObject?.createElement) return null;
+
+  let href = path.trim();
+  if (/^[A-Za-z]:[\\/]/.test(href)) {
+    href = `file:///${href.replaceAll('\\', '/').replace(/^\/+/, '')}`;
+  } else if (/^[/\\]/.test(href)) {
+    href = `file://${href.replaceAll('\\', '/')}`;
+  } else if (!/^(?:https?:|file:|blob:|data:)/i.test(href)) {
+    return null;
+  }
+
+  const link = documentObject.createElement('a');
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = text || path;
+  link.title = 'Open file in a new browser tab';
+  return link;
+}
+
 export function getFilenameOpenTarget(fullPath, storage = localStorageService) {
   if (typeof fullPath !== 'string' || !fullPath.trim()) return '';
   const rules = getFilenameRewriteRules(storage);

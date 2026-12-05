@@ -76,7 +76,7 @@ There are two related version values:
    [js/services/configService.js](./js/services/configService.js):
 
    ```javascript
-   export const APP_VERSION = '1.2.2';
+   export const APP_VERSION = '1.2.4';
    ```
 
    The footer displays `NMEA Search Engine v` followed by this value.
@@ -86,7 +86,7 @@ There are two related version values:
    Use the Docker image tag as a release identifier, for example:
 
    ```text
-   nmea-search:1.2.2
+   nmea-search:1.2.4
    ```
 
    The Docker tag is not read from `APP_VERSION`. The application version and
@@ -98,7 +98,7 @@ Change `APP_VERSION`, verify the source code, and build a new image:
 
 ```bash
 cd /home/mjkel/Development/Projects/nmeaSearch
-docker build -t nmea-search:1.2.2 .
+docker build -t nmea-search:1.2.4 .
 ```
 
 Building creates or updates the named image. It does not stop or replace any
@@ -128,11 +128,7 @@ For a container named `nmea-search`, replace it as follows:
 docker stop nmea-search
 docker rm nmea-search
 
-docker run -d --name nmea-search \
-  -e PGAPI=http://192.168.0.115:3000 \
-  -e NOMINATIM=http://192.168.0.115:8080 \
-  -p 8880:80 \
-  nmea-search:1.2.2
+docker run -d --name nmea-search -e PGAPI=http://192.168.0.115:3000 -e NOMINATIM=http://192.168.0.115:8080 -p 8880:80 nmea-search:1.2.4
 ```
 
 If the existing container has another name, replace `nmea-search` in the stop
@@ -157,7 +153,7 @@ docker run -d --name nmea-search-1-2-2 \
   -e PGAPI=http://192.168.0.115:3000 \
   -e NOMINATIM=http://192.168.0.115:8080 \
   -p 8881:80 \
-  nmea-search:1.2.2
+  nmea-search:1.2.4
 ```
 
 It is then available at `http://localhost:8881/`. Remove the old container only
@@ -196,7 +192,7 @@ docker run -d --name nmea-search \
   -e PGAPI=http://192.168.0.115:3000 \
   -e NOMINATIM=http://192.168.0.115:8080 \
   -p 8880:80 \
-  nmea-search:1.2.2
+  nmea-search:1.2.4
 ```
 
 Each origin must be an `http` or `https` URL containing a host and optional

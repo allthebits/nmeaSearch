@@ -192,6 +192,10 @@ test('renders frame results and retains the complete database row', () => {
     documentObject.tbody.children[0].children[6].dataset.fullPath,
     '/travel/frame.jpg'
   );
+  const jpgLink = documentObject.tbody.children[0].children[6].children[0];
+  assert.equal(jpgLink.target, '_blank');
+  assert.equal(jpgLink.rel, 'noopener noreferrer');
+  assert.match(jpgLink.href, /^file:/);
   assert.equal(
     documentObject.tbody.children[0].children[9].textContent,
     'person'

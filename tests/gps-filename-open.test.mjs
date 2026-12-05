@@ -11,7 +11,8 @@ const {
   getFilenameRewriteRules,
   getFilenameOpenTarget,
   loadGpsResultsConfiguration,
-  createFileLink
+  createFileLink,
+  createBrowserFileLink
 } = await import('../js/modules/gps-search-results.js');
 
 function storageWith(values) {
@@ -103,4 +104,33 @@ test('creates an openfile link with an encoded Windows path', () => {
     'openfile:M%3A%5CTravel-Videos%5C2023%5Cvideo.mp4');
   assert.equal(link.textContent, 'M:\\Travel-Videos\\2023\\video.mp4');
   assert.equal(link.title, 'Open using Windows default application');
+});
+
+test('creates browser links for web and filesystem targets', () => {
+  const documentObject = {
+    createElement() {
+      return { href: '', textContent: '', target: '', rel: '', title: '' };
+    }
+  };
+
+  const webLink = createBrowserFileLink(
+    'https://media.example.test/frame.jpg',
+    'frame.jpg',
+    documentObject
+  );
+  assert.equal(webLink.href, 'https://media.example.test/frame.jpg');
+  assert.equal(webLink.textContent, 'frame.jpg');
+  assert.equal(webLink.target, '_blank');
+  assert.equal(webLink.rel, 'noopener noreferrer');
+
+  const fileLink = createBrowserFileLink(
+    'M:\\Travel-Videos-Frames\\frame.jpg',
+    'frame.jpg',
+    documentObject
+  );
+  assert.equal(
+    fileLink.href,
+    'file:///M:/Travel-Videos-Frames/frame.jpg'
+  );
+  assert.equal(fileLink.target, '_blank');
 });
