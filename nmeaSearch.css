@@ -150,6 +150,24 @@ html, body {
   border-radius: 0.25rem;
 }
 
+.link-popup-title-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.link-popup-title-separator {
+  width: 1px;
+  height: 1.5rem;
+  background-color: #000;
+}
+
+#stat-search-time {
+  min-width: 8rem;
+  text-align: left;
+}
+
 .link-popup-section summary {
   cursor: pointer;
   font-weight: 600;
@@ -239,6 +257,25 @@ html, body {
   width: 5.5rem;
   min-width: 5.5rem;
   max-width: 5.5rem;
+}
+
+.feature-search-filters {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) minmax(14rem, 0.8fr) minmax(9rem, 0.45fr);
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.feature-filter {
+  min-width: 0;
+}
+
+.feature-multi-select {
+  min-height: 7rem;
+}
+
+.feature-confidence-filter {
+  max-width: 12rem;
 }
 
 .gps-table-wrapper {

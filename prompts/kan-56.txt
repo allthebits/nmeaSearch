@@ -1,0 +1,13 @@
+Before making changes, read and follow all instructions in the applicable `AGENTS.md` files. Treat all relevant repository checklist requirements as part of this specification.
+
+Make the following updates to the UI:
+
+1. In the search results area, Change the text”No feature-search results” to “Searching…” when the “Search” button in clicked.
+2. Disable the “Search” button when it is clicked, and re-enable when either of the following happen
+    2a. Search results return with 0 results
+    2b. Search results return with > 0 results
+    2c. There was a UI / JavaScript error as the result of Search
+    2d. There was a Database / Query error as the result of Search
+3. Track the amount of query time till search results return
+4. In the bottom status Bar, to the Immediate right of “Records X of X” add “Search Time: xm xs” displaying the amount of search time in minutes and seconds if it took that long, or just seconds if it completed within 90 seconds. “Search Time: xm xs” should be justified Left justified to appear to the immediate right of “Records X of X”
+5. In the NMEA ID popul, put the “Exand All” button to the immediate right of the NMEA Record ID, using a Vertical Black bar as a separator between the textual part and the Button

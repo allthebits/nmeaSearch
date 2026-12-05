@@ -328,12 +328,27 @@
                         <option value="10000">10,000</option>
                       </select>
                     </div>
-                    <div class="alert alert-secondary mb-2" role="status">
-                      Feature Search controls and query execution will be defined by a future specification. GPS-only sections are intentionally omitted.
+                    <div class="feature-search-filters">
+                      <div class="feature-filter">
+                        <label class="form-label small fw-bold mb-1" for="feature-names">Feature</label>
+                        <select id="feature-names" class="form-select form-select-sm feature-multi-select" multiple size="5" aria-label="Feature values">
+                          <option value="">Loading features…</option>
+                        </select>
+                      </div>
+                      <div class="feature-filter">
+                        <label class="form-label small fw-bold mb-1" for="feature-categories">Category</label>
+                        <select id="feature-categories" class="form-select form-select-sm feature-multi-select" multiple size="5" aria-label="Category values">
+                          <option value="">Loading categories…</option>
+                        </select>
+                      </div>
+                      <div class="feature-filter feature-confidence-filter">
+                        <label class="form-label small fw-bold mb-1" for="feature-confidence">Minimum Confidence</label>
+                        <input id="feature-confidence" class="form-control form-control-sm" type="number" min="0" max="1" step="0.01" placeholder="0.00–1.00" aria-label="Minimum confidence">
+                      </div>
                     </div>
                     <details class="gps-more-filters mt-2">
                       <summary>More Filters</summary>
-                      <p class="small text-secondary mb-0 mt-2">Feature-specific filters are deferred.</p>
+                      <p class="small text-secondary mb-0 mt-2">Additional Feature Search filters are deferred.</p>
                     </details>
                     <div class="gps-query-footer">
                       <div class="gps-query-history-control">
@@ -347,7 +362,7 @@
                       </div>
                       <div class="gps-query-actions">
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="feature-clear-all-button">Clear All</button>
-                        <button type="button" class="btn btn-primary btn-sm" id="feature-sql-button" disabled title="Feature Search execution is deferred">SQL</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="feature-sql-button">SQL</button>
                       </div>
                     </div>
                   </div>
@@ -455,6 +470,9 @@
         <div class="me-4" id="stat-count">
           <span class="text-secondary">Records:</span> <span id="stat-records-count">0 of 0</span>
         </div>
+        <div class="me-4" id="stat-search-time">
+          <span class="text-secondary">Search Time:</span> <span id="stat-search-time-value">0s</span>
+        </div>
         <div class="ms-auto" id="stat-info">
           NMEA Search Engine v<span id="app-version"></span>
         </div>
@@ -521,11 +539,12 @@
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="linkPopupTitle">Details</h5>
+        <div class="link-popup-title-actions">
+          <h5 class="modal-title" id="linkPopupTitle">Details</h5>
+          <span class="link-popup-title-separator" aria-hidden="true"></span>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="linkPopupExpandAll">Expand All</button>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="px-3 pt-3">
-        <button type="button" class="btn btn-outline-secondary btn-sm" id="linkPopupExpandAll">Expand All</button>
       </div>
       <div class="modal-body">
         <div id="linkPopupContent"></div>

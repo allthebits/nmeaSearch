@@ -230,6 +230,18 @@ export function createFrameResultRenderer(
   }
 
   return {
+    beginSearch() {
+      const { tbody } = getElements();
+      if (!tbody) return;
+      const row = documentObject.createElement('tr');
+      const cell = documentObject.createElement('td');
+      cell.colSpan = COLUMN_COUNT;
+      cell.textContent = 'Searching…';
+      row.appendChild(cell);
+      tbody.replaceChildren(row);
+      updatePagination(0);
+    },
+
     init() {
       const { table, pageSize, previous, next, tbody } = getElements();
       if (!table || !tbody) return;

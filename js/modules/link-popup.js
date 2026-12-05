@@ -54,6 +54,9 @@ export function showLinkPopup(
   const titleElement = documentObject.getElementById('linkPopupTitle');
   const body = documentObject.getElementById('linkPopupContent');
   const expandAll = documentObject.getElementById('linkPopupExpandAll');
+  const separator = documentObject.querySelector?.(
+    '.link-popup-title-separator'
+  );
   if (!modal || !titleElement || !body || !expandAll) {
     logger.error('Reusable link popup elements not found');
     return false;
@@ -64,6 +67,7 @@ export function showLinkPopup(
   if (mode === 'sections') {
     body.appendChild(renderPopupSections(sections, documentObject));
     expandAll.hidden = false;
+    if (separator) separator.hidden = false;
     expandAll.onclick = () => {
       body.querySelectorAll('details.link-popup-section')
         .forEach(section => {
@@ -76,6 +80,7 @@ export function showLinkPopup(
     raw.textContent = String(content);
     body.appendChild(raw);
     expandAll.hidden = true;
+    if (separator) separator.hidden = true;
     expandAll.onclick = null;
   }
 

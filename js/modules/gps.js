@@ -42,7 +42,7 @@ export function initGpsSearch() {
       const activeTabId = domUtils.getActiveTabId()
       if (activeTabId == "gps-tab") {
         await handleSearch();
-      } else {
+      } else if (activeTabId !== "feature-tab") {
         logger.error(`Search clicked, tabID is ${activeTabId} - but this is for gps-tab`);
       }
   });

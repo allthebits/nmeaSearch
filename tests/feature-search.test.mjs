@@ -26,8 +26,18 @@ const {
   FEATURE_MOCK_DATA_001
 } = await import('../js/mocks/feature-mock-data-001.js');
 const {
-  renderFeatureMockData
+  createFeatureFacetOptions,
+  executeFeatureSearch,
+  formatSearchTime,
+  renderFeatureMockData,
+  runFeatureSearchLifecycle
 } = await import('../js/modules/feature-search.js');
+const {
+  createFeatureSearchCountSql,
+  createFeatureSearchSql,
+  getTotalRecordCount,
+  normalizeFeatureSearchFilters
+} = await import('../js/modules/feature-search-query.js');
 
 function createClassList() {
   const values = new Set();
@@ -207,6 +217,19 @@ test('renders an empty state without making a query', () => {
   assert.equal(documentObject.elements['feature-next-page'].disabled, true);
 });
 
+test('renders the searching state immediately', () => {
+  const documentObject = createDocument();
+  const renderer = createFrameResultRenderer(documentObject);
+
+  renderer.beginSearch();
+
+  assert.equal(documentObject.tbody.children.length, 1);
+  assert.equal(
+    documentObject.tbody.children[0].children[0].textContent,
+    'Searching…'
+  );
+});
+
 test('shows frame-result errors through the existing alert pattern', () => {
   const documentObject = createDocument();
   const renderer = createFrameResultRenderer(documentObject);
@@ -354,3 +377,172 @@ test('mock dataset is isolated and renders without an API call', () => {
   assert.ok(rendered.rows.some(row => row.full_path.includes('\\')));
   assert.ok(rendered.rows.some(row => row.latitude === null));
 });
+
+test('normalizes Feature, Category, and Confidence filters', () => {
+  assert.deepEqual(
+    normalizeFeatureSearchFilters({
+      features: [' person ', '', 'person'],
+      categories: ['transport', ''],
+      confidence: '0.75'
+    }),
+    {
+      features: ['person'],
+      categories: ['transport'],
+      confidence: 0.75
+    }
+  );
+  assert.throws(
+    () => normalizeFeatureSearchFilters({ confidence: '1.1' }),
+    /between 0 and 1/
+  );
+  assert.throws(
+    () => normalizeFeatureSearchFilters({}),
+    /Select a Feature or Category, or enter Confidence/
+  );
+});
+
+test('builds same-detection Feature and Category predicates safely', () => {
+  const sql = createFeatureSearchSql({
+    features: ["person", "driver's"],
+    categories: ['transport', 'signage'],
+    confidence: '0.8'
+  }, 100);
+
+  assert.match(sql, /match\.feature_name IN \('person', 'driver''s'\)/);
+  assert.match(sql, /match\.category IN \('transport', 'signage'\)/);
+  assert.match(sql, /match\.confidence >= 0\.8/);
+  assert.match(sql, /ORDER BY match\.confidence DESC, match\.frame_feature_id ASC/);
+  assert.match(sql, /LIMIT 100$/);
+  assert.equal(
+    sql.indexOf('match.feature_name'),
+    sql.lastIndexOf('match.feature_name')
+  );
+});
+
+test('builds a distinct NMEA count query with shared filter predicates', () => {
+  const sql = createFeatureSearchCountSql({
+    features: ['person'],
+    categories: ['transport'],
+    confidence: '0.7'
+  });
+
+  assert.match(sql, /COUNT\(DISTINCT result\.nmea_id\)/);
+  assert.match(sql, /extracted_nmea_frame_result_view AS result/);
+  assert.match(sql, /EXISTS/);
+  assert.match(sql, /match\.feature_name IN \('person'\)/);
+  assert.match(sql, /match\.category IN \('transport'\)/);
+  assert.match(sql, /match\.confidence >= 0\.7/);
+});
+
+test('validates count responses and unlimited result queries', () => {
+  assert.equal(getTotalRecordCount({
+    rows: [{ TotalRecordCount: '125' }]
+  }), '125');
+  assert.throws(
+    () => getTotalRecordCount({ rows: [] }),
+    /valid TotalRecordCount/
+  );
+  assert.doesNotMatch(
+    createFeatureSearchSql({ features: ['person'] }, -1),
+    /\nLIMIT /
+  );
+});
+
+test('derives Feature and Category facet options without duplicates', () => {
+  const rows = [
+    { feature_name: 'person', display_name: 'Person', category: 'person' },
+    { feature_name: 'car', display_name: 'Car', category: 'vehicle' },
+    { feature_name: 'person', display_name: 'Person', category: 'person' },
+    { feature_name: 'truck', display_name: 'Truck', category: null }
+  ];
+
+  assert.deepEqual(createFeatureFacetOptions(rows, 'feature'), [
+    { value: 'car', label: 'Car' },
+    { value: 'person', label: 'Person' },
+    { value: 'truck', label: 'Truck' }
+  ]);
+  assert.deepEqual(createFeatureFacetOptions(rows, 'category'), [
+    { value: 'person', label: 'person' },
+    { value: 'vehicle', label: 'vehicle' }
+  ]);
+});
+
+test('executes separate count and result requests and preserves total count', async () => {
+  const requests = [];
+  const rendererResults = [];
+  const api = {
+    async searchGpsDatabase(url, sql) {
+      requests.push({ url, sql });
+      return requests.length === 1
+        ? { rows: [{ TotalRecordCount: 125 }], count: 1 }
+        : { rows: [{ nmea_id: 700000 }], count: 1 };
+    }
+  };
+
+  await executeFeatureSearch(
+    {
+      countSql: 'SELECT count',
+      sql: 'SELECT result'
+    },
+    api,
+    {
+      render(results) {
+        rendererResults.push(results);
+      }
+    }
+  );
+
+  assert.equal(requests.length, 2);
+  assert.match(requests[0].url, /api\/query\/nmea$/);
+  assert.equal(requests[0].sql, 'SELECT count');
+  assert.equal(requests[1].sql, 'SELECT result');
+  assert.equal(rendererResults[0].TotalRecordCount, '125');
+  assert.deepEqual(rendererResults[0].rows, [{ nmea_id: 700000 }]);
+});
+
+test('formats search elapsed time in seconds through 90 seconds and minutes after', () => {
+  assert.equal(formatSearchTime(0), '0s');
+  assert.equal(formatSearchTime(12_400), '12s');
+  assert.equal(formatSearchTime(90_000), '90s');
+  assert.equal(formatSearchTime(90_400), '1m 30s');
+  assert.equal(formatSearchTime(125_000), '2m 5s');
+});
+
+for (const scenario of [
+  { name: 'zero results', run: async () => ({ rows: [] }) },
+  { name: 'positive results', run: async () => ({ rows: [{ nmea_id: 1 }] }) },
+  { name: 'UI error', run: async () => { throw new Error('UI failed'); } },
+  { name: 'database error', run: async () => { throw new Error('Query failed'); } }
+]) {
+  test(`search lifecycle re-enables the button after ${scenario.name}`, async () => {
+    const button = createNode('button');
+    let searching = 0;
+    let elapsed;
+    const renderer = {
+      beginSearch() {
+        searching += 1;
+      }
+    };
+    const times = [1000, 2350];
+    const action = runFeatureSearchLifecycle(
+      scenario.run,
+      {
+        button,
+        renderer,
+        now: () => times.shift(),
+        updateSearchTime: value => { elapsed = value; }
+      }
+    );
+
+    assert.equal(button.disabled, true);
+    if (/error/.test(scenario.name)) {
+      await assert.rejects(action);
+    } else {
+      await action;
+    }
+
+    assert.equal(searching, 1);
+    assert.equal(button.disabled, false);
+    assert.equal(elapsed, 1350);
+  });
+}

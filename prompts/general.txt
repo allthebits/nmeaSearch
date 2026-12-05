@@ -1,0 +1,43 @@
+Review kan-48-reccomendations.md against the three other files in the same directory and identify which features have not been implemented.
+If all feartures have been implemented from kan-48-reccomendations.md, just say DONE. Otherwise create file kan-48-delta.md using the same file format as kan-48-reccomendations-part1-nmeaSearch-002.md
+
+--
+
+Update kan-48-delta.md based on the current version of the "Feature Search" UI. These are the search result columns:
+    NMEA ID
+    Date
+    Time
+    GPS-Point
+    Elevation
+    Filename
+    JPG
+    Frame ID
+    Offset ms
+    Feature
+    Category
+    Confidence
+and NMEA ID is a clickable link that pops up a dialog that shows:
+    Feature
+        Display Name
+        Detected Name
+        Frame #
+        Storage
+        NMEA Match
+        Delta ms
+    Classification
+        Model name
+        Model version
+        Model type
+        Inference status
+    Location
+        Speed
+        State
+        Town
+        County
+        Postcode
+        Road
+Contrary to kan-48-delta.md, for this first version of Search, I want to be able to search on the following:
+    Feature
+    Category
+    Confidence
+Use playwright to understand how "Feature Search" currently looks. The "Mock Data" button press will populate the search results with Mock data.

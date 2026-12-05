@@ -12,19 +12,27 @@ pagination, sorting, filename rewrite, and open-file behavior while omitting
 GPS-only filters and deferring Feature Search filter definitions and query
 execution.
 
-The tab is intentionally non-executing in this version:
+The tab's first executable search version:
 
-- Search and SQL actions are disabled while the tab is active.
+- Feature, Category, and Minimum Confidence controls load from the database.
+- Feature and Category are multi-select with Any semantics within each
+  control; Feature and Category are combined on the same detection row.
+- Search and count run separately through PGAPI and preserve one result per
+  NMEA record.
+- The search button is disabled while a query is running, the results area
+  shows `Searching…`, and the footer reports the completed search time.
+- Query history and SQL preview are available for Feature Search.
 - The renderer accepts rows from the read-only
   `extracted_nmea_frame_result_view`.
-- Feature-detail data returned by a future query is retained on each rendered
+- Feature-detail data returned by the selected matching detection is retained on each rendered
   row.
 - Existing GPS Search behavior and its 16-column table remain unchanged. Application
 
 The second-stage renderer presents 12 prescribed columns. Its NMEA ID opens a
 sectioned detail popup, path columns display basenames while preserving the
 original paths in `data-full-path`, and `Feature-Mock-Data-001` can be loaded
-through the isolated **Mock Data** button without contacting PGAPI. Application
+through the isolated **Mock Data** button without contacting PGAPI. The mock
+button remains a development-only fallback and is separate from real search. Application
 
 NMEA Search is a browser-based application for querying and viewing NMEA GPS
 records. It provides GPS SQL search, Nominatim search, result sorting and
