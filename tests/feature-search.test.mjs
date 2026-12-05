@@ -411,12 +411,16 @@ test('builds same-detection Feature and Category predicates safely', () => {
   assert.match(sql, /match\.feature_name IN \('person', 'driver''s'\)/);
   assert.match(sql, /match\.category IN \('transport', 'signage'\)/);
   assert.match(sql, /match\.confidence >= 0\.8/);
-  assert.match(sql, /ORDER BY match\.confidence DESC, match\.frame_feature_id ASC/);
-  assert.match(sql, /LIMIT 100$/);
-  assert.equal(
-    sql.indexOf('match.feature_name'),
-    sql.lastIndexOf('match.feature_name')
+  assert.match(sql, /^SELECT/);
+  assert.match(sql, /FROM \(\s+SELECT DISTINCT ON \(match\.nmea_id\)/);
+  assert.match(sql, /DISTINCT ON \(match\.nmea_id\)/);
+  assert.match(
+    sql,
+    /ORDER BY match\.nmea_id, match\.confidence DESC, match\.frame_feature_id ASC/
   );
+  assert.doesNotMatch(sql, /extracted_nmea_frame_result_view/);
+  assert.doesNotMatch(sql, /JOIN LATERAL/);
+  assert.match(sql, /LIMIT 100$/);
 });
 
 test('builds a distinct NMEA count query with shared filter predicates', () => {
@@ -426,9 +430,10 @@ test('builds a distinct NMEA count query with shared filter predicates', () => {
     confidence: '0.7'
   });
 
-  assert.match(sql, /COUNT\(DISTINCT result\.nmea_id\)/);
-  assert.match(sql, /extracted_nmea_frame_result_view AS result/);
-  assert.match(sql, /EXISTS/);
+  assert.match(sql, /SELECT COUNT\(\*\) AS "TotalRecordCount"/);
+  assert.match(sql, /SELECT DISTINCT match\.nmea_id/);
+  assert.doesNotMatch(sql, /extracted_nmea_frame_result_view/);
+  assert.doesNotMatch(sql, /EXISTS/);
   assert.match(sql, /match\.feature_name IN \('person'\)/);
   assert.match(sql, /match\.category IN \('transport'\)/);
   assert.match(sql, /match\.confidence >= 0\.7/);

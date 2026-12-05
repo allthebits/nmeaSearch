@@ -18,14 +18,15 @@ The tab's first executable search version:
 - Feature and Category are multi-select with Any semantics within each
   control; Feature and Category are combined on the same detection row.
 - Search and count run separately through PGAPI and preserve one result per
-  NMEA record.
+  NMEA record. Detection rows are filtered and reduced first; the selected
+  detection supplies the associated NMEA/frame result fields.
 - The search button is disabled while a query is running, the results area
   shows `Searching…`, and the footer reports the completed search time.
 - Query history and SQL preview are available for Feature Search.
 - The renderer accepts rows from the read-only
   `extracted_nmea_frame_result_view`.
-- Feature-detail data returned by the selected matching detection is retained on each rendered
-  row.
+- Feature-detail data comes from one deterministic matching detection per
+  NMEA: highest confidence, then lowest detection ID.
 - Existing GPS Search behavior and its 16-column table remain unchanged. Application
 
 The second-stage renderer presents 12 prescribed columns. Its NMEA ID opens a

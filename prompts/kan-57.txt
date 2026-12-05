@@ -1,0 +1,47 @@
+Investigate why queries are slow. 
+For example single ciriteria query, with no other field refinements:
+
+1. Search for Feature: Agriculture
+2. Search for Category: animal
+
+each of these queries takes 37s.
+
+Propose how we can reduce query time to seconds.
+Do not make code changes at this time.
+
+--
+
+Write these findings and the improvements to kan-57.md
+Use the specification markdown format CopilotTemplates\SpecTemplate.md
+
+Update the suggestions showing what files and which sections of those files should be replaced with your recommendation
+provide enough detail that you would be able to implement the specification from kan-57.md
+
+--
+
+Separate kan-57.md into 2 separate files, one for each Git project:
+1. kan-57-nmeaSearch.md
+2. kan-57-gps-api.md
+So these can be implemented independently
+
+--
+
+Fix this error, and make sure all supported queries on tab "Feature Search" will function:
+After implementing kan-57-nmeaSearch.md search is not broken. When searching on: Feature = Agriculture, I get the error message: "Feature Search failed. Please check your connection and configuration." 
+Here is the JavaScript errors from the console:
+[1:20:02 PM] [DEBUG] Executing GPS Database Query: SELECT COUNT(*) AS "TotalRecordCount"FROM (  SELECT DISTINCT match.nmea_id  FROM extracted_feature_match_view AS match  WHERE match.feature_name IN ('agricultural')) AS matching_nmea {apiUrl: 'http://192.168.0.115:3000/api/query/nmea'}
+logger.js:29 [1:20:02 PM] [INFO] GPS Database Query successful (1 rows) {sqlQuery: `SELECT COUNT(*) AS "TotalRecordCount"\nFROM (\n  SEL…ature_name IN ('agricultural')\n) AS matching_nmea`, rowCount: 1}
+logger.js:29 [1:20:02 PM] [DEBUG] Executing GPS Database Query: WITH selected AS MATERIALIZED (  SELECT DISTINCT ON (match.nmea_id)    match.*  FROM extracted_feature_match_view AS match  WHERE match.feature_name IN ('agricultural')  ORDER BY match.nmea_id, match.confidence DESC, match.frame_feature_id ASC)SELECT  result.nmea_id,  result.nmea_date,  result.nmea_time,  result.latitude,  result.longitude,  result.elevation_feet,  result.full_path,  result.storage_path,  result.video_frame_id,  result.video_offset_ms,  selected.feature_name,  selected.category,  selected.confidence,  selected.display_name,  selected.detected_name,  selected.source_frame_number,  selected.storage_state,  selected.nmea_match_method,  selected.nmea_time_delta_ms,  selected.model_name,  selected.model_version,  selected.model_type,  selected.inference_status,  result.speed_mph,  result.state,  result.town,  result.county,  result.postcode,  result.roadFROM selectedJOIN extracted_nmea_frame_result_view AS result  ON result.nmea_id = selected.nmea_idORDER BY result.nmea_date DESC, result.nmea_time DESC, result.nmea_id DESCLIMIT 2000 {apiUrl: 'http://192.168.0.115:3000/api/query/nmea'}
+apiService.js:116  POST http://192.168.0.115:3000/api/query/nmea 400 (Bad Request)
+logger.js:29 [1:20:02 PM] [ERROR] GPS Database Query failed with status 400 {sqlQuery: 'WITH selected AS MATERIALIZED (\n  SELECT DISTINCT …lt.nmea_time DESC, result.nmea_id DESC\nLIMIT 2000', errorMessage: '{"error":"Only single SELECT queries are allowed"}', responseStatus: 400}
+logger.js:29 [1:20:02 PM] [ERROR] Feature Search failed Error: Feature search query failed: {"error":"Only single SELECT queries are allowed"}
+    at executeFeatureSearch (feature-search.js:319:11)
+    at async feature-search.js:288:7
+    at async runFeatureSearchLifecycle (feature-search.js:53:12)
+    at async handleFeatureSearch (feature-search.js:286:5)
+    at async HTMLButtonElement.<anonymous> (feature-search.js:410:9)
+
+--
+
+Update kan-gps-api.md - I do not care if a SQL timeout was off by less than 1 second.
+If there are SQL filter/rule updates that should be made to assist with performance of SQL queries, cite thosechanges in the file.

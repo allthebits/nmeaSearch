@@ -61,22 +61,15 @@ export function createFeatureMatchConditions(filters) {
   return conditions;
 }
 
-export function createFeatureMatchExists(filters) {
-  return [
-    'EXISTS (',
-    '  SELECT 1',
-    '  FROM extracted_feature_match_view AS match',
-    '  WHERE match.nmea_id = result.nmea_id',
-    `    AND ${createFeatureMatchConditions(filters).join('\n    AND ')}`,
-    ')'
-  ].join('\n');
-}
-
 export function createFeatureSearchCountSql(filters) {
+  const matching = createFeatureMatchConditions(filters);
   return [
-    'SELECT COUNT(DISTINCT result.nmea_id) AS "TotalRecordCount"',
-    'FROM extracted_nmea_frame_result_view AS result',
-    `WHERE ${createFeatureMatchExists(filters)}`
+    'SELECT COUNT(*) AS "TotalRecordCount"',
+    'FROM (',
+    '  SELECT DISTINCT match.nmea_id',
+    '  FROM extracted_feature_match_view AS match',
+    `  WHERE ${matching.join('\n    AND ')}`,
+    ') AS matching_nmea'
   ].join('\n');
 }
 
@@ -91,16 +84,16 @@ export function createFeatureSearchSql(filters, limit) {
   const matching = createFeatureMatchConditions(filters);
   const query = [
     'SELECT',
-    '  result.nmea_id,',
-    '  result.nmea_date,',
-    '  result.nmea_time,',
-    '  result.latitude,',
-    '  result.longitude,',
-    '  result.elevation_feet,',
-    '  result.full_path,',
-    '  result.storage_path,',
-    '  result.video_frame_id,',
-    '  result.video_offset_ms,',
+    '  selected.nmea_id,',
+    '  selected.nmea_date,',
+    '  selected.nmea_time,',
+    '  selected.latitude,',
+    '  selected.longitude,',
+    '  selected.elevation_feet,',
+    '  selected.full_path,',
+    '  selected.storage_path,',
+    '  selected.video_frame_id,',
+    '  selected.video_offset_ms,',
     '  selected.feature_name,',
     '  selected.category,',
     '  selected.confidence,',
@@ -114,22 +107,20 @@ export function createFeatureSearchSql(filters, limit) {
     '  selected.model_version,',
     '  selected.model_type,',
     '  selected.inference_status,',
-    '  result.speed_mph,',
-    '  result.state,',
-    '  result.town,',
-    '  result.county,',
-    '  result.postcode,',
-    '  result.road',
-    'FROM extracted_nmea_frame_result_view AS result',
-    'JOIN LATERAL (',
-    '  SELECT match.*',
+    '  selected.speed_mph,',
+    '  selected.state,',
+    '  selected.town,',
+    '  selected.county,',
+    '  selected.postcode,',
+    '  selected.road',
+    'FROM (',
+    '  SELECT DISTINCT ON (match.nmea_id)',
+    '    match.*',
     '  FROM extracted_feature_match_view AS match',
-    `  WHERE match.nmea_id = result.nmea_id`,
-    ...matching.map(condition => `    AND ${condition}`),
-    '  ORDER BY match.confidence DESC, match.frame_feature_id ASC',
-    '  LIMIT 1',
-    ') AS selected ON TRUE',
-    'ORDER BY result.nmea_date DESC, result.nmea_time DESC, result.nmea_id DESC'
+    `  WHERE ${matching.join('\n    AND ')}`,
+    '  ORDER BY match.nmea_id, match.confidence DESC, match.frame_feature_id ASC',
+    ') AS selected',
+    'ORDER BY selected.nmea_date DESC, selected.nmea_time DESC, selected.nmea_id DESC'
   ].join('\n');
 
   return normalizedLimit === -1
