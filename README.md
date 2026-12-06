@@ -76,7 +76,7 @@ There are two related version values:
    [js/services/configService.js](./js/services/configService.js):
 
    ```javascript
-   export const APP_VERSION = '1.2.4';
+   export const APP_VERSION = '1.2.6';
    ```
 
    The footer displays `NMEA Search Engine v` followed by this value.
@@ -86,7 +86,7 @@ There are two related version values:
    Use the Docker image tag as a release identifier, for example:
 
    ```text
-   nmea-search:1.2.4
+   nmea-search:1.2.6
    ```
 
    The Docker tag is not read from `APP_VERSION`. The application version and
@@ -98,7 +98,7 @@ Change `APP_VERSION`, verify the source code, and build a new image:
 
 ```bash
 cd /home/mjkel/Development/Projects/nmeaSearch
-docker build -t nmea-search:1.2.4 .
+docker build -t nmea-search:1.2.6 .
 ```
 
 Building creates or updates the named image. It does not stop or replace any
@@ -128,7 +128,7 @@ For a container named `nmea-search`, replace it as follows:
 docker stop nmea-search
 docker rm nmea-search
 
-docker run -d --name nmea-search -e PGAPI=http://192.168.0.115:3000 -e NOMINATIM=http://192.168.0.115:8080 -p 8880:80 nmea-search:1.2.4
+docker run -d --name nmea-search -e PGAPI=http://192.168.0.115:3000 -e NOMINATIM=http://192.168.0.115:8080 -p 8880:80 nmea-search:1.2.6
 ```
 
 If the existing container has another name, replace `nmea-search` in the stop
@@ -153,7 +153,7 @@ docker run -d --name nmea-search-1-2-2 \
   -e PGAPI=http://192.168.0.115:3000 \
   -e NOMINATIM=http://192.168.0.115:8080 \
   -p 8881:80 \
-  nmea-search:1.2.4
+  nmea-search:1.2.6
 ```
 
 It is then available at `http://localhost:8881/`. Remove the old container only
@@ -192,7 +192,7 @@ docker run -d --name nmea-search \
   -e PGAPI=http://192.168.0.115:3000 \
   -e NOMINATIM=http://192.168.0.115:8080 \
   -p 8880:80 \
-  nmea-search:1.2.4
+  nmea-search:1.2.6
 ```
 
 Each origin must be an `http` or `https` URL containing a host and optional
@@ -243,6 +243,19 @@ Rules are applied sequentially. Invalid JSON, malformed rules, unsupported
 regex flags, or invalid regular expressions leave the Filename as plain text.
 The visible table text remains the original database `full_path`; only the
 click target is transformed.
+
+The Feature Search JPG column uses the separate `JPGRewriteRegex` App
+Management row with the same rule format. The original database
+`storage_path` remains in the cell's `data-full-path`; the rewritten value is
+used as the anchor's URL target. For example:
+
+```text
+^/->http://192.168.81.119:8888/->i
+```
+
+rewrites a leading `/` into the HTTP media-server origin. Missing or invalid
+`JPGRewriteRegex` configuration leaves the JPG link pointed at the original
+`storage_path`.
 
 The road address configuration key is `RoadColDBFieldName`. It names the
 database result field whose value should appear in the Road address modal.
@@ -568,6 +581,15 @@ Verify that:
 - A browser handler is registered for `openfile:`.
 
 Malformed configuration intentionally leaves the Filename plain.
+
+### JPG values are not linked to the expected URL
+
+Verify that:
+
+- `storage_path` is present and non-empty in the Feature Search result.
+- `JPGRewriteRegex` is saved separately from `FilenameRewriteRegex`.
+- The rewrite value has valid `pattern->replacement->flags` rules.
+- The transformed URL uses a supported browser protocol.
 
 ### Road address text is plain instead of clickable
 

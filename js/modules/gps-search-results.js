@@ -12,6 +12,7 @@ const GPS_PAGE_SIZES = new Set([100, 500, 1000, 1500]);
 export const ROAD_ADDRESS_FIELD_SETTING = 'RoadColDBFieldName';
 export const APP_MANAGEMENT_CONFIGURATION_KEY = 'appManagement.configuration';
 export const FILENAME_REWRITE_SETTING = 'FilenameRewriteRegex';
+export const JPG_REWRITE_SETTING = 'JPGRewriteRegex';
 
 export function getAppManagementSetting(settingName, storage = localStorageService) {
   const directValue = storage.getItem(settingName);
@@ -35,7 +36,10 @@ export function getAppManagementSetting(settingName, storage = localStorageServi
   }
 }
 
-export function parseFilenameRewriteRules(value) {
+export function parseFilenameRewriteRules(
+  value,
+  settingName = FILENAME_REWRITE_SETTING
+) {
   if (typeof value !== 'string' || !value.trim()) return null;
 
   const allowedFlags = new Set(['d', 'g', 'i', 'm', 's', 'u', 'v', 'y']);
@@ -64,7 +68,7 @@ export function parseFilenameRewriteRules(value) {
         replacement: replacement.replace(/\\\\/g, '\\')
       });
     } catch (error) {
-      logger.error('Invalid FilenameRewriteRegex rule', error);
+      logger.error(`Invalid ${settingName} rule`, error);
       return null;
     }
   }
@@ -89,6 +93,11 @@ export function rewriteFilename(filename, rules) {
 export function getFilenameRewriteRules(storage = localStorageService) {
   const value = getAppManagementSetting(FILENAME_REWRITE_SETTING, storage);
   return parseFilenameRewriteRules(value);
+}
+
+export function getJpgRewriteRules(storage = localStorageService) {
+  const value = getAppManagementSetting(JPG_REWRITE_SETTING, storage);
+  return parseFilenameRewriteRules(value, JPG_REWRITE_SETTING);
 }
 
 export function createFileLink(path, documentObject = globalThis.document) {
@@ -137,10 +146,12 @@ export function getFilenameOpenTarget(fullPath, storage = localStorageService) {
 
 export function loadGpsResultsConfiguration(storage = localStorageService) {
   const filenameValue = getAppManagementSetting(FILENAME_REWRITE_SETTING, storage);
+  const jpgValue = getAppManagementSetting(JPG_REWRITE_SETTING, storage);
   const roadAddressFieldName = getAppManagementSetting(ROAD_ADDRESS_FIELD_SETTING, storage);
 
   return {
     filenameRewriteRules: parseFilenameRewriteRules(filenameValue),
+    jpgRewriteRules: parseFilenameRewriteRules(jpgValue, JPG_REWRITE_SETTING),
     roadAddressFieldName
   };
 }
@@ -191,6 +202,7 @@ export const gpsSearchResults = {
   sortConfig: { column: null, direction: 1 },
   renderConfiguration: {
     filenameRewriteRules: null,
+    jpgRewriteRules: null,
     roadAddressFieldName: ''
   },
 

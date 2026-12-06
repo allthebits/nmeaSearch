@@ -207,6 +207,41 @@ test('renders frame results and retains the complete database row', () => {
   assert.equal(popupCalls[0].mode, 'sections');
 });
 
+test('uses JPGRewriteRegex for the JPG URL target', () => {
+  const originalGetItem = window.localStorage.getItem;
+  window.localStorage.getItem = key => {
+    if (key === 'nmeaSearch:JPGRewriteRegex') {
+      return String.raw`^/->http://192.168.81.119:8888/->i`;
+    }
+    return null;
+  };
+
+  try {
+    const documentObject = createDocument();
+    const renderer = createFrameResultRenderer(documentObject);
+    const storagePath =
+      '/mnt/wsl/media/Travel-Videos-Frames/frame_00006000.jpg';
+
+    renderer.render({
+      rows: [{
+        nmea_id: 41,
+        storage_path: storagePath
+      }],
+      count: 1,
+      TotalRecordCount: 1
+    });
+
+    const jpgCell = documentObject.tbody.children[0].children[6];
+    assert.equal(jpgCell.dataset.fullPath, storagePath);
+    assert.equal(
+      jpgCell.children[0].href,
+      `http://192.168.81.119:8888${storagePath}`
+    );
+  } finally {
+    window.localStorage.getItem = originalGetItem;
+  }
+});
+
 test('renders an empty state without making a query', () => {
   const documentObject = createDocument();
   const renderer = createFrameResultRenderer(documentObject);

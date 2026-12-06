@@ -1,0 +1,86 @@
+Make no code change so I can review the suggestion.
+
+How can the Dockerfile be modified to mount the CIFS volume:
+
+//qnap1/Multimedia on /mnt/wsl/media
+
+What is the most secure way to provide the UserID and Password to the Docker Image or Container so that the 
+conatiner can be stopped and started, and still mount the volume with the UserID and Password.
+
+Write a Spec file for the docker change to: kan-59.md
+
+--
+Update that file with an example of what a URL would look like when loading a file at path: /mnt/wsl/media/Travel-Videos-Frames/2024/Summer2024/2024-06-15-Nubble-Airport-Wilton/2024_0615_140215_391A/frame_00005160.jpg - through the Apacher server
+
+Add your instruction: "This assumes Apache maps /media/ to /mnt/wsl/media/. git diff --check passes." to the file to ensure this is implemented as part of the spec
+
+Explain Bullet 6 for host side credential file, can this be managed in a file within the Git project that specifies the Docker app?
+
+
+Redefine Bullet 6 to be defined in a way that allows the credential to be defined as part of the Image, and stored in the Coker instance once it is started.
+
+Update Bullet 6 to use file nmea-media.credentials stored within the Git project, and Docker will copy this file to the Image at build time.
+
+Update Bullet 6: 
+Have it create an empty file within the Image at: /etc/samba/nmea-media.credentials, make sure it is root only readable
+The actual credentials are passed on the commandline when the container is created from the image
+Have the Docker instance persist the commandline supplied credentials to the file: /etc/samba/nmea-media.credentials within the instance so restart works without having to provide the credentials again
+
+Update the README with the new details on providing the CIFS mount credentials when creating in instance of the container
+
+--
+
+docker run -d --name nmea-search -e PGAPI=http://192.168.0.115:3000 -e NOMINATIM=http://192.168.0.115:8080 --cap-add SYS_ADMIN --mount type=bind,source=./nmea-me
+dia.credentials,target=/run/secrets/nmea-media.credentials,readonly -p 8880:80 nmea-search:1.2.5
+docker: Error response from daemon: invalid mount config for type "bind": bind source path does not exist: /mnt/wsl/develop/git/nmeaSearch/nmea-media.credentials
+
+
+docker run -d --name nmea-search -e PGAPI=http://192.168.0.115:3000 -e NOMINATIM=http://192.168.0.115:8080 --cap-add SYS_ADMIN --mount type=bind,source="$(pwd)/nmea-media.credentials",target=/run/secrets/nmea-media.credentials,readonly -p 8880:80 nmea-search:1.2.5 
+docker: Error response from daemon: invalid mount config for type "bind": bind source path does not exist: /mnt/wsl/develop/git/nmeaSearch/nmea-media.credentials
+
+Run 'docker run --help' for more information
+
+
+This is too complex for simply storing a username and passwrod, how can I just propvide those details on the command line at creation time
+
+
+====================
+
+Update the Dockerfile to operate this way:
+
+The current image does not parse credential environment variables. To use them directly, modify the entrypoint to accept CIFS_USERNAME, CIFS_PASSWORD, and optional CIFS_DOMAIN, then write /etc/samba/nmea-media.credentials.
+
+Run:
+
+Tradeoff: anyone able to run docker inspect nmea-search can recover those values. They persist across docker stop/start, but not after docker rm.
+
+This is not currently implemented; the existing Kan-59 image expects a mounted file at /run/secrets/nmea-media.credentials. If this is for convenience in a trusted, internal Docker host, I can implement the environment-variable path and document the security limitation.
+
+Update README.md to reflect these changes
+
+
+----
+
+I get error: 
+mount: bad address 'qnap1'
+
+mount: mounting //qnap1/Multimedia on /mnt/wsl/media failed: Resource temporarily unavailable
+
+But within Local terminal: 
+ping qnap1
+PING NASTS653A (192.168.0.125) 56(84) bytes of data.
+64 bytes from NASTS653A (192.168.0.125): icmp_seq=1 ttl=63 time=0.885 ms
+64 bytes from NASTS653A (192.168.0.125): icmp_seq=2 ttl=63 time=0.811 ms
+64 bytes from NASTS653A (192.168.0.125): icmp_seq=3 ttl=63 time=2.05 ms
+^[64 bytes from NASTS653A (192.168.0.125): icmp_seq=4 ttl=63 time=2.07 ms
+64 bytes from NASTS653A (192.168.0.125): icmp_seq=5 ttl=63 time=2.34 ms
+
+How to fix this
+
+Remove all of kan-59.md CIFS changes, but leave the version number change.
+
+--
+
+Based on the format of the Regex source, what template should I use to prefix this calue /mnt/wsl/media/Travel-Videos-Frames/2023/Georgia/Day06/2024_0105_171606_010A/frame_00006000.jpg with http://192.168.81.119:8888/
+
+Update the URL creation for column JPG to retrieve the App Management config value: JPGRewriteRegex and use the same rules as JPGRewriteRegex to rewrite the JPG cell property data-full-path to use as the URL Target for the href of the anchor tag.

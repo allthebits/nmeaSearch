@@ -146,7 +146,7 @@ export function createFrameResultRenderer(
     const basename = getPathBasename(originalPath);
     const transformedPath = rewriteFilename(
       originalPath,
-      configuration.filenameRewriteRules
+      configuration.jpgRewriteRules
     );
     const browserTarget = transformedPath || originalPath;
     const link = createBrowserFileLink(

@@ -5,10 +5,12 @@ globalThis.window = { bootstrap: {} };
 
 const {
   FILENAME_REWRITE_SETTING,
+  JPG_REWRITE_SETTING,
   APP_MANAGEMENT_CONFIGURATION_KEY,
   parseFilenameRewriteRules,
   rewriteFilename,
   getFilenameRewriteRules,
+  getJpgRewriteRules,
   getFilenameOpenTarget,
   loadGpsResultsConfiguration,
   createFileLink,
@@ -45,22 +47,43 @@ test('reads direct and App Management FilenameRewriteRegex values', () => {
   assert.equal(getFilenameRewriteRules(managed)?.length, 1);
 });
 
+test('reads direct and App Management JPGRewriteRegex values', () => {
+  const direct = storageWith({
+    [JPG_REWRITE_SETTING]: String.raw`^/->http://192.168.81.119:8888/->i`
+  });
+  assert.equal(getJpgRewriteRules(direct)?.length, 1);
+
+  const managed = storageWith({
+    [APP_MANAGEMENT_CONFIGURATION_KEY]: JSON.stringify([
+      {
+        name: JPG_REWRITE_SETTING,
+        value: String.raw`^/->http://192.168.81.119:8888/->i`
+      }
+    ])
+  });
+  assert.equal(getJpgRewriteRules(managed)?.length, 1);
+});
+
 test('loads result configuration immediately from current storage values', () => {
   const values = {
     [FILENAME_REWRITE_SETTING]: String.raw`\.map$->.MP4->i`,
+    [JPG_REWRITE_SETTING]: String.raw`^/->http://192.168.81.119:8888/->i`,
     'RoadColDBFieldName': 'display_name'
   };
   const storage = storageWith(values);
 
   const initial = loadGpsResultsConfiguration(storage);
   assert.equal(initial.filenameRewriteRules?.length, 1);
+  assert.equal(initial.jpgRewriteRules?.length, 1);
   assert.equal(initial.roadAddressFieldName, 'display_name');
 
   values[FILENAME_REWRITE_SETTING] = String.raw`/->\\->g`;
+  values[JPG_REWRITE_SETTING] = String.raw`\.jpg$->.jpeg->i`;
   values['RoadColDBFieldName'] = 'full_address';
 
   const updated = loadGpsResultsConfiguration(storage);
   assert.equal(updated.filenameRewriteRules?.length, 1);
+  assert.equal(updated.jpgRewriteRules?.length, 1);
   assert.equal(updated.roadAddressFieldName, 'full_address');
 });
 
@@ -133,4 +156,5 @@ test('creates browser links for web and filesystem targets', () => {
     'file:///M:/Travel-Videos-Frames/frame.jpg'
   );
   assert.equal(fileLink.target, '_blank');
+
 });
